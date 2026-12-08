@@ -1,0 +1,104 @@
+{
+  "runId": "run-02582690-d152-4f27-af90-1db2b0c70d89",
+  "taskSummary": {
+    "taskId": "task-02582690-d152-4f27-af90-1db2b0c70d89",
+    "input": "/private/tmp/penny-issue8-qa.zomHkN/notes.txt",
+    "status": "completed",
+    "endReason": "file_read",
+    "outputSha256": "bd1114970a9cd6f9770b024bf0b103affd1716c88aacef2b3729818166eab88e",
+    "recordPath": "/private/tmp/penny-issue8-qa.zomHkN/runs/run-02582690-d152-4f27-af90-1db2b0c70d89/record.json"
+  },
+  "unresolved": [
+    {
+      "findingId": "finding-79e6982d-7ee7-4f03-bd17-ff6713bb21cd",
+      "detail": "Request the current retention policy."
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "finding-37403645-fa9b-4158-847d-773ffd5d65f7",
+      "history": [
+        {
+          "revision": 1,
+          "submittedBy": {
+            "agentId": "agent-02582690-d152-4f27-af90-1db2b0c70d89",
+            "role": "supervisor",
+            "taskId": "task-02582690-d152-4f27-af90-1db2b0c70d89"
+          },
+          "receivedAt": "2026-12-08T13:40:48.185Z",
+          "request": "submit-1",
+          "title": "Retention period missing from the local review notes",
+          "description": "The reviewer has not found a retention period for exported records.",
+          "impact": "Records might be kept beyond the required period.",
+          "location": "Retention section of the sample review notes",
+          "severity": "low",
+          "proof": "unconfirmed",
+          "assessmentSource": "Local document review",
+          "evidence": [],
+          "unresolved": [
+            "Request the current retention policy."
+          ]
+        },
+        {
+          "revision": 2,
+          "submittedBy": {
+            "agentId": "reviewer-1",
+            "role": "expert",
+            "taskId": "task-02582690-d152-4f27-af90-1db2b0c70d89"
+          },
+          "receivedAt": "2026-12-08T13:40:48.388Z",
+          "request": "revise-1",
+          "title": "Retention period missing from the local review notes",
+          "description": "The reviewer has not found a retention period for exported records.",
+          "impact": "Records might be kept beyond the required period.",
+          "location": "Retention section of the sample review notes",
+          "severity": "low",
+          "proof": "confirmed",
+          "assessmentSource": "Local document review",
+          "evidence": [
+            "call-02582690-d152-4f27-af90-1db2b0c70d89"
+          ],
+          "unresolved": []
+        }
+      ]
+    },
+    {
+      "findingId": "finding-79e6982d-7ee7-4f03-bd17-ff6713bb21cd",
+      "history": [
+        {
+          "revision": 1,
+          "submittedBy": {
+            "agentId": "reviewer-1",
+            "role": "expert",
+            "taskId": "task-02582690-d152-4f27-af90-1db2b0c70d89"
+          },
+          "receivedAt": "2026-12-08T13:40:48.323Z",
+          "request": "submit-1",
+          "title": "Retention period missing from the local review notes",
+          "description": "The reviewer has not found a retention period for exported records.",
+          "impact": "Records might be kept beyond the required period.",
+          "location": "Retention section of the sample review notes",
+          "severity": "low",
+          "proof": "unconfirmed",
+          "assessmentSource": "Local document review",
+          "evidence": [],
+          "unresolved": [
+            "Request the current retention policy."
+          ]
+        }
+      ]
+    }
+  ],
+  "findingRecordsPath": "/private/tmp/penny-issue8-qa.zomHkN/runs/run-02582690-d152-4f27-af90-1db2b0c70d89/findings.sqlite",
+  "evidenceIndex": [
+    {
+      "runId": "run-02582690-d152-4f27-af90-1db2b0c70d89",
+      "taskId": "task-02582690-d152-4f27-af90-1db2b0c70d89",
+      "agentId": "agent-02582690-d152-4f27-af90-1db2b0c70d89",
+      "toolCallId": "call-02582690-d152-4f27-af90-1db2b0c70d89",
+      "recordPath": "/private/tmp/penny-issue8-qa.zomHkN/runs/run-02582690-d152-4f27-af90-1db2b0c70d89/record.json",
+      "outputPath": "/private/tmp/penny-issue8-qa.zomHkN/runs/run-02582690-d152-4f27-af90-1db2b0c70d89/output.txt",
+      "sha256": "bd1114970a9cd6f9770b024bf0b103affd1716c88aacef2b3729818166eab88e"
+    }
+  ]
+}

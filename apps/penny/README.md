@@ -72,3 +72,9 @@ store; keep the store with the report. Missing or corrupt Run output causes expo
 Revisions are stored in `findings.sqlite` in the Run directory using Node's built-in SQLite module.
 Some Node versions print an experimental SQLite warning to standard error. The review commands exit
 with `0` for success (including a duplicate), `1` for record or filesystem errors and `2` for invalid CLI arguments.
+
+## Offline evaluation receipts (#9)
+
+Run `node --test apps/penny/sample-eval.test.mjs` to submit a saved #8 report to two local test
+profiles and check scoring, receipt storage and cleanup. See the [sample contract and evidence
+instructions](examples/eval/README.md) to keep the submissions, raw replies and receipts.
