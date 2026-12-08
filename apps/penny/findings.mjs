@@ -5,14 +5,10 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
-import { readRegularFile, showRun } from "./records.mjs";
+import { FindingError, loadFindingRun } from "./finding-run.mjs";
+import { readRegularFile } from "./records.mjs";
 
-export class FindingError extends Error {
-	constructor(state, detail) {
-		super(detail);
-		this.state = state;
-	}
-}
+export { FindingError };
 
 function readJson(path) {
 	const bytes = readRegularFile(path);
@@ -28,16 +24,14 @@ function text(value) {
 	return typeof value === "string" && value.trim().length > 0;
 }
 
-function loadRun(store, runId) {
-	const saved = showRun(store, runId);
-	if (saved.state !== "available") throw new FindingError(saved.state, saved.location);
-	return saved.record;
-}
-
-function submitter(dir, record, session) {
+function submitter(dir, { record, expertIds }, session) {
 	if (session === "main") {
 		const role = record.config.mode === "supervisor" ? "supervisor" : "main";
 		return { agentId: record.agentId, taskId: record.taskId, role };
+	}
+	if (record.config.kind === "document-review") {
+		if (!expertIds.has(session)) throw new FindingError("unknown_session", "Unknown reviewer in the saved handoffs");
+		return { agentId: session, taskId: record.taskId, role: "expert" };
 	}
 	const path = join(dir, "experts.json");
 	if (record.config.mode !== "supervisor" || !existsSync(path))
@@ -69,7 +63,7 @@ const draftFields = [
 	"cwe",
 ];
 
-function readDraft(file, record) {
+function readDraft(file, evidenceIndex) {
 	const draft = readJson(file);
 	if (
 		!draft ||
@@ -92,9 +86,9 @@ function readDraft(file, record) {
 	}
 	if (!Array.isArray(draft.evidence) || (draft.proof !== "unconfirmed" && !draft.evidence.length))
 		throw new FindingError("invalid_record", "Only an unconfirmed Finding may have an empty evidence array");
-	for (const callId of draft.evidence) {
-		if (callId !== record.toolCallId || record.result.status !== "completed")
-			throw new FindingError("invalid_evidence", "Expected a saved output from this run's tool call");
+	for (const id of draft.evidence) {
+		if (!evidenceIndex.some((entry) => entry.evidenceId === id))
+			throw new FindingError("invalid_evidence", "Expected a saved evidence reference from this run");
 	}
 	return draft;
 }
@@ -108,9 +102,9 @@ const schema = `CREATE TABLE IF NOT EXISTS revisions (
 
 export function registerFinding({ store, runId, findingId, session, request, file }) {
 	const dir = join(store, runId);
-	const record = loadRun(store, runId);
-	const actor = submitter(dir, record, session);
-	const draft = readDraft(file, record);
+	const run = loadFindingRun(store, runId);
+	const actor = submitter(dir, run, session);
+	const draft = readDraft(file, run.evidenceIndex);
 	const db = new DatabaseSync(join(dir, "findings.sqlite"));
 	try {
 		db.exec(schema);
@@ -152,9 +146,8 @@ export function registerFinding({ store, runId, findingId, session, request, fil
 }
 
 export function exportReport({ store, runId }) {
-	const record = loadRun(store, runId);
+	const { record, taskSummary, unresolved, evidenceIndex } = loadFindingRun(store, runId);
 	const dir = join(store, runId);
-	const recordPath = join(dir, "record.json");
 	const databasePath = join(dir, "findings.sqlite");
 	const findings = new Map();
 	if (existsSync(databasePath)) {
@@ -165,7 +158,9 @@ export function exportReport({ store, runId }) {
 				if (!findings.has(findingId)) findings.set(findingId, { findingId, history: [] });
 				findings.get(findingId).history.push({
 					revision,
-					submittedBy: { agentId, role, taskId },
+					...(record.kind === "single-review" || record.config.kind === "document-review"
+						? { registrationMode: "offline_import", sessionContext: { agentId, role, taskId } }
+						: { submittedBy: { agentId, role, taskId } }),
 					receivedAt,
 					request,
 					...JSON.parse(draft),
@@ -174,21 +169,6 @@ export function exportReport({ store, runId }) {
 		} finally {
 			db.close();
 		}
-	}
-	const evidenceIndex = [];
-	const unresolved = [];
-	if (record.result.status === "completed") {
-		evidenceIndex.push({
-			runId,
-			taskId: record.taskId,
-			agentId: record.agentId,
-			toolCallId: record.toolCallId,
-			recordPath,
-			outputPath: join(dir, "output.txt"),
-			sha256: record.result.outputSha256,
-		});
-	} else {
-		unresolved.push({ taskId: record.taskId, detail: record.result.detail });
 	}
 	for (const { findingId, history } of findings.values()) {
 		const latest = history.at(-1);
@@ -199,7 +179,7 @@ export function exportReport({ store, runId }) {
 	}
 	return {
 		runId,
-		taskSummary: { taskId: record.taskId, input: record.config.file, ...record.result, recordPath },
+		taskSummary,
 		unresolved,
 		findings: [...findings.values()],
 		findingRecordsPath: findings.size ? databasePath : null,

@@ -3,6 +3,7 @@ import { isUtf8 } from "node:buffer";
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { validSingleRecord } from "./single-record.mjs";
 
 const runIdPattern = /^run-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -71,18 +72,24 @@ function validRecord(record, runId) {
 	const ids = identifiers(runId);
 	const config = record?.config;
 	const result = record?.result;
+	if (!Object.entries(ids).every(([key, value]) => record?.[key] === value)) return false;
+	if (record.kind === "single-review") return validSingleRecord(record);
+	const hashedOutput = typeof result?.outputSha256 === "string" && /^[a-f0-9]{64}$/.test(result.outputSha256);
+	if (config?.kind === "document-review") {
+		return config.mode === "supervisor" && config.modelVersion === "offline-no-model" && config.tokenBudget === 0 &&
+			Array.isArray(config.files) && config.files.length === 2 && config.files[0] !== config.files[1] &&
+			config.files.every((file) => typeof file === "string" && file.length > 0) && hashedOutput &&
+			((result.status === "completed" && result.endReason === "review_completed") ||
+				(result.status === "failed" && result.endReason === "material_unavailable"));
+	}
 	return (
-		Object.entries(ids).every(([key, value]) => record?.[key] === value) &&
 		typeof config?.file === "string" &&
 		config.file.length > 0 &&
 		isMode(config.mode) &&
 		typeof config.modelVersion === "string" &&
 		config.modelVersion.trim().length > 0 &&
 		isBudget(config.tokenBudget) &&
-		((result?.status === "completed" &&
-			result.endReason === "file_read" &&
-			typeof result.outputSha256 === "string" &&
-			/^[a-f0-9]{64}$/.test(result.outputSha256)) ||
+		((result?.status === "completed" && result.endReason === "file_read" && hashedOutput) ||
 			(result?.status === "failed" && result.endReason === "input_read_failed" && typeof result.detail === "string"))
 	);
 }
@@ -109,7 +116,8 @@ export function showRun(store, runId) {
 		throw error;
 	}
 	if (!isUtf8(bytes) || !validRecord(record, runId)) return { state: "corrupt", location: recordPath };
-	if (record.result.status === "failed") return { state: "available", record, output: { state: "not_generated" } };
+	if (record.result.status !== "completed" && record.config.kind !== "document-review")
+		return { state: "available", record, output: { state: "not_generated" } };
 
 	const outputPath = join(location, "output.txt");
 	try {
@@ -120,5 +128,13 @@ export function showRun(store, runId) {
 	}
 	if (digest(bytes) !== record.result.outputSha256 || !isUtf8(bytes))
 		return { state: "corrupt", location: outputPath, record };
-	return { state: "available", record, output: { state: "available", text: bytes.toString("utf8") } };
+	const text = bytes.toString("utf8");
+	if (record.config.kind === "document-review") {
+		try {
+			return { state: "available", record, output: { state: "available", report: JSON.parse(text) } };
+		} catch {
+			return { state: "corrupt", location: outputPath, record };
+		}
+	}
+	return { state: "available", record, output: { state: "available", text } };
 }
