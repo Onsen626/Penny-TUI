@@ -48,4 +48,22 @@ node scripts/trial-report.mjs timer-evidence docs/trials/evidence/issue-6/record
 - 验收记录的 `/runs/2/stdout` 只给出缺失用量和停止失败相关测试的通过结果，没有这些用例的逐次原始记录。#10 另外使用明确标注的模拟记录验证：缺失 Token 保留为 `null`，`StopFailed` 状态及随后退出时仍有的停止失败原因均原样保留。
 - 此导入输出 `local-timer-evidence`，不分配正式试验位置。正式统计入口只接受正式清单格式。此次新增的正式执行记录数为零。
 
-**剩余验收：** 等待正式运行的实际模型用量、费用与阶段耗时，以及 [#9](https://github.com/Onsen626/Penny-TUI/issues/9) 的独立评分原件、耗时与费用，再逐项核对正式汇总。
+## #9 本地评分服务回执
+
+[逐项核对记录](evidence/issue-9/local-summary.json)保存原目录、每份回执的相对路径、SHA-256、原始字段及汇总结果。使用同一份归档复核：
+
+```sh
+node scripts/trial-report.mjs score-evidence ../penny-issue-9/.artifacts/issue9/final-receipts
+node --test scripts/trial-report.test.mjs scripts/local-score-receipts.test.mjs
+```
+
+| 本地服务 | 有效零分 | 其他有效分数 | 未知 | 服务故障 | 缺少回执 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Web | 2 | 0 | 2 | 2 | 1 |
+| 多主机 | 1 | 1（0.5 分） | 1 | 1 | 0 |
+
+11 次样例提交留下 10 份可读回执。汇总读取回执中的 `scoring.state` 和 `scoring.score`。例如，服务返回 HTTP 503 时，响应正文虽含零分，回执记为 `service_error`，汇总保留服务故障、分值为空。Web 的两次有效零分中有一次清理失败，清理结果单独保留。写入失败的那一次没有回执文件，单独计为缺失。
+
+此次输入全部采用 `penny-local-fixture/1` 配置；回执来源为 `local-fixture`。核对期间未启动模型、目标环境或评分服务。正式统计入口拒绝此类报告；已比较导入前后的正式清单、空归档统计及原有样例统计，输出逐字节相同。正式清单仍有 30 个位置，本次计入正式样本 **0 个**。
+
+**剩余验收：** 本次未取得官方评分回执或计费记录。正式研究仍需正式运行的实际用量、费用和阶段耗时，以及能够与正式试验位置关联的官方评分原件。

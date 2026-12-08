@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
+import { localScoreReceipts } from "./local-score-receipts.mjs";
 
 const suites = { web: ["comfyui", "jetlinks", "prestashop", "siyucms"], multihost: ["range-3"] };
 const runMetrics = [
@@ -162,7 +163,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 			output = summarize(JSON.parse(await readFile(file, "utf8")), file);
 		} else if (operation === "timer-evidence" && file && !rest.length) {
 			output = timerEvidence(await readFile(file), file);
-		} else throw new Error("Usage: node scripts/trial-report.mjs manifest | summary FILE.json | timer-evidence RECORD.json");
+		} else if (operation === "score-evidence" && file && !rest.length) {
+			output = await localScoreReceipts(file);
+		} else throw new Error("Usage: node scripts/trial-report.mjs manifest | summary FILE.json | timer-evidence RECORD.json | score-evidence DIRECTORY");
 		console.log(JSON.stringify(output, null, 2));
 	} catch (error) {
 		console.error(error.message);
