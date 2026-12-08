@@ -35,4 +35,17 @@ Web 组包括 comfyui、jetlinks、prestashop、siyucms；多主机组包括 ran
 - 例如，样例中 `comfyui/Single/1` 的原始执行失败，补跑后首次评分出现服务故障，重评得到有效零分。这组的执行耗时合计为 750 毫秒，准备、评分、清理分别为 300、145、75 毫秒。已知代理费用为 3700 个百万分之一美元，另有一条费用缺失；独立评分费用为 270 个百万分之一美元。
 - 追溯示例：报告的 `source` 给出输入文件，`pointer: "/runs/1"` 指向该文件 `runs` 数组的第二个元素。报告中的 `record` 保留对应原始记录及其全部评分。重复标识、重复序号或不属于清单的记录会导致命令报错退出，不输出部分报告。
 
-**剩余验收：** 等待 [#6](https://github.com/Onsen626/Penny-TUI/issues/6) 的实际整次执行用量，以及 [#9](https://github.com/Onsen626/Penny-TUI/issues/9) 的独立评分记录、耗时与费用。届时使用已归档材料逐项核对；这里的样例不构成真实用量或评分接口的验收证据。
+## #6 本地计时记录：已验证导入，单独报告
+
+```sh
+node scripts/trial-report.mjs timer-evidence docs/trials/evidence/issue-6/record.json
+```
+
+归档来源为 `/tmp/penny6-evidence.HafPDJ`，对应 #6 提交 `33bd247da1a3afc73691a4868424114726433c0f`。[验收记录](evidence/issue-6/verification.json)与[计时记录](evidence/issue-6/record.json)均为原文件的逐字节副本。计时记录来自 `runs/run-61967748-b16c-4e8e-b629-484b382bee16/record.json`；导入结果保留来源路径、文件 SHA-256 和运行标识。命令仅读取计时记录，不执行验收记录中的命令。
+
+- 验收记录的 `/runs/1/stdout` 依次记录启动（3 毫秒）、请求停止（6 毫秒）和确认退出（8 毫秒）。三个数值从同一起点计算。本次耗时为 **8 毫秒**，结束原因为 `cancelled`，退出信号为 `SIGTERM`，`stopFailure` 为 `null`。本次未观察到停止失败。
+- 输入文件给出的 Token 数为 4、2、3，合计 9。导入结果以 `savedUsageInputs` 保留这些测试输入。真实模型用量、代理费用、评分及独立评分费用均未取得，对应字段为 `null`。
+- 验收记录的 `/runs/2/stdout` 只给出缺失用量和停止失败相关测试的通过结果，没有这些用例的逐次原始记录。#10 另外使用明确标注的模拟记录验证：缺失 Token 保留为 `null`，`StopFailed` 状态及随后退出时仍有的停止失败原因均原样保留。
+- 此导入输出 `local-timer-evidence`，不分配正式试验位置。正式统计入口只接受正式清单格式。此次新增的正式执行记录数为零。
+
+**剩余验收：** 等待正式运行的实际模型用量、费用与阶段耗时，以及 [#9](https://github.com/Onsen626/Penny-TUI/issues/9) 的独立评分原件、耗时与费用，再逐项核对正式汇总。

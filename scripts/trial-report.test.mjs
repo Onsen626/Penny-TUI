@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { manifest, summarize } from "./trial-report.mjs";
+import { manifest, summarize, timerEvidence } from "./trial-report.mjs";
 
 const sampleFile = fileURLToPath(new URL("../docs/trials/sample.json", import.meta.url));
 const script = fileURLToPath(new URL("./trial-report.mjs", import.meta.url));
@@ -90,4 +91,40 @@ test("invalid input fails with its source location before printing a partial rep
 	assert.equal(result.status, 1);
 	assert.equal(result.stdout, "");
 	assert.ok(result.stderr.trim());
+});
+
+// #10 / #6: compare two archived outputs of the same timer without replaying the archived commands.
+test("timer evidence agrees with the verification transcript and stays outside all formal positions", () => {
+	const dir = new URL("../docs/trials/evidence/issue-6/", import.meta.url);
+	const file = fileURLToPath(new URL("record.json", dir));
+	const bytes = readFileSync(new URL("verification.json", dir));
+	assert.equal(createHash("sha256").update(bytes).digest("hex"), "59afc36dbed91c1a08e49348f811fbacedca941e260f7806b42c5124a772d921");
+	const verification = JSON.parse(bytes);
+	const observations = verification.runs[1].stdout.trim().split("\n").map((line) => JSON.parse(line));
+	assert.deepEqual(observations.map((o) => [o.status, o.elapsedMs]), [["Running", 3], ["Stopping", 6], ["Finished", 8]]);
+	const last = observations.at(-1);
+	const evidence = JSON.parse(execFileSync(process.execPath, [script, "timer-evidence", file]));
+	assert.equal(evidence.sha256, "44ed941ca51a86334409eb1f88b121d70d7af20dfc5094dfa9ef1b2f5a1320f4");
+	assert.equal(evidence.source, file);
+	assert.equal(evidence.runId, last.runId);
+	for (const key of ["status", "elapsedMs", "endReason", "stopFailure", "pid", "exit"]) {
+		assert.deepEqual(evidence.timerResult[key], last[key]);
+	}
+	assert.deepEqual(evidence.savedUsageInputs, verification.input);
+	assert.equal(last.usage.totalTokens, 9);
+	for (const key of ["modelUsage", "agentCostMicroUsd", "score", "judgeCostMicroUsd"]) assert.equal(evidence[key], null);
+	assert.equal(evidence.kind, "local-timer-evidence");
+	assert.throws(() => summarize(evidence, file), /expected kind/);
+});
+
+test("synthetic timer snapshots retain unknown tokens and the stop failure before and after exit", () => {
+	const run = { kind: "timer", runId: "fixture", usageEvents: [{ role: "expert", attempt: 1, tokens: null }] };
+	for (const [status, exit] of [["StopFailed", null], ["Finished", { code: null, signal: "SIGKILL" }]]) {
+		const result = { status, exit, endReason: "cancelled", stopFailure: "Fixture: no exit observed", elapsedMs: 123 };
+		const evidence = timerEvidence(JSON.stringify({ ...run, result }), "synthetic.json");
+		assert.deepEqual(evidence.timerResult, result);
+		assert.deepEqual(evidence.savedUsageInputs, run.usageEvents);
+		assert.equal(evidence.modelUsage, null);
+	}
+	assert.throws(() => timerEvidence(JSON.stringify(sample), sampleFile), /expected an archived #6 timer record/);
 });

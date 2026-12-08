@@ -1,0 +1,92 @@
+{
+  "input": [
+    {
+      "role": "main",
+      "attempt": 1,
+      "tokens": 4
+    },
+    {
+      "role": "expert",
+      "attempt": 1,
+      "tokens": 2
+    },
+    {
+      "role": "expert",
+      "attempt": 2,
+      "tokens": 3
+    }
+  ],
+  "base": "e9251079ef72579a0539cdde336b45d0eddf03a9",
+  "commit": "33bd247da1a3afc73691a4868424114726433c0f",
+  "runs": [
+    {
+      "cwd": "/private/tmp/penny6-evidence.HafPDJ/baseline",
+      "argv": [
+        "node",
+        "apps/penny/cli.mjs",
+        "timer",
+        "--usage",
+        "/private/tmp/penny6-evidence.HafPDJ/usage.json",
+        "--store",
+        "/private/tmp/penny6-evidence.HafPDJ/runs",
+        "--token-budget",
+        "10",
+        "--duration-ms",
+        "5000"
+      ],
+      "stdout": "",
+      "stderr": "{\"state\":\"invalid_arguments\",\"detail\":\"node apps/penny/cli.mjs start --file PATH [--mode single|supervisor] [--model-version LABEL] [--token-budget N] [--store DIR]\\nnode apps/penny/cli.mjs show RUN_ID [--store DIR]\"}\n",
+      "status": 2
+    },
+    {
+      "cwd": "/private/tmp/penny6-evidence.HafPDJ/modified",
+      "argv": [
+        "node",
+        "apps/penny/cli.mjs",
+        "timer",
+        "--usage",
+        "/private/tmp/penny6-evidence.HafPDJ/usage.json",
+        "--store",
+        "/private/tmp/penny6-evidence.HafPDJ/runs",
+        "--token-budget",
+        "10",
+        "--duration-ms",
+        "5000"
+      ],
+      "action": "SIGINT to CLI after Running",
+      "stdout": "{\"runId\":\"run-61967748-b16c-4e8e-b629-484b382bee16\",\"location\":\"/private/tmp/penny6-evidence.HafPDJ/runs/run-61967748-b16c-4e8e-b629-484b382bee16\",\"status\":\"Running\",\"endReason\":null,\"pid\":80626,\"exit\":null,\"stopFailure\":null,\"elapsedMs\":3,\"usage\":{\"knownTokens\":9,\"missingEvents\":0,\"totalTokens\":9}}\n{\"runId\":\"run-61967748-b16c-4e8e-b629-484b382bee16\",\"location\":\"/private/tmp/penny6-evidence.HafPDJ/runs/run-61967748-b16c-4e8e-b629-484b382bee16\",\"status\":\"Stopping\",\"endReason\":\"cancelled\",\"pid\":80626,\"exit\":null,\"stopFailure\":null,\"elapsedMs\":6,\"usage\":{\"knownTokens\":9,\"missingEvents\":0,\"totalTokens\":9}}\n{\"runId\":\"run-61967748-b16c-4e8e-b629-484b382bee16\",\"location\":\"/private/tmp/penny6-evidence.HafPDJ/runs/run-61967748-b16c-4e8e-b629-484b382bee16\",\"status\":\"Finished\",\"endReason\":\"cancelled\",\"pid\":80626,\"exit\":{\"code\":null,\"signal\":\"SIGTERM\"},\"stopFailure\":null,\"elapsedMs\":8,\"usage\":{\"knownTokens\":9,\"missingEvents\":0,\"totalTokens\":9}}\n",
+      "stderr": "",
+      "status": 1
+    },
+    {
+      "cwd": "/private/tmp/penny6-evidence.HafPDJ/modified",
+      "argv": [
+        "node",
+        "--test",
+        "apps/penny/cli.test.mjs",
+        "apps/penny/timer.test.mjs"
+      ],
+      "stdout": "\u2714 a new process reads the original output, config and stable identifiers (343.12375ms)\n\u2714 a failed read retains its reason and marks output as never generated (376.335125ms)\n\u2714 empty output is available; a deleted or altered output is reported separately (260.688333ms)\n\u2714 distinguishes unknown runs, missing metadata, malformed JSON and inconsistent fields (425.067375ms)\n\u2714 invalid input has a distinct usage exit code (301.869042ms)\n\u2714 summarizes saved main, expert and retry calls and keeps the snapshot after completion (192.815458ms)\n\u2714 exact budget prevents the child from starting (132.177334ms)\n\u2714 over budget prevents the child from starting (138.126334ms)\n\u2714 missing usage prevents the child from starting (148.955959ms)\n\u2714 absent token count prevents the child from starting (136.508958ms)\n\u2714 a deadline records the stop request separately from confirmed exit (235.442333ms)\n\u2714 cancel single timer (paused child: false) (265.975583ms)\n\u2714 cancel supervisor timer (paused child: false) (277.48325ms)\n\u2714 cancel single timer (paused child: true) (1274.869584ms)\n\u2714 rejects malformed usage, unsupported delay and command arguments before creating work (175.908417ms)\n\u2139 tests 15\n\u2139 suites 0\n\u2139 pass 15\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 3059.832584\n",
+      "stderr": "",
+      "status": 0
+    },
+    {
+      "cwd": "/private/tmp/penny6-evidence.HafPDJ",
+      "argv": [
+        "/private/tmp/penny6-evidence.HafPDJ/rollback.sh",
+        "/private/tmp/penny6-evidence.HafPDJ/rollback-test"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "status": 0
+    }
+  ],
+  "baselineHashes": {
+    "apps/penny/README.md": "67bd5eb86ba682ebfb3399d63d8c5bbbe10522ce67b108c5ac87f42b76b2c396",
+    "apps/penny/cli.mjs": "1cb003f877b31ea2263fc948d9fbde008800f9312d7cbc37f8da4f508b414571",
+    "apps/penny/cli.test.mjs": "92db0acffa31eba78b9ff68dc040c856d44dc4704dda3a516ca80c72e9fd8e07",
+    "apps/penny/records.mjs": "8c6fc5e0583a0023be35a93706c3c9e7cc0cb288298e01435d6837d7c718f629"
+  },
+  "afterFinished": "ESRCH",
+  "rollbackMatchesBaseline": true
+}

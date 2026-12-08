@@ -1,4 +1,5 @@
 // Generate the formal trial roster and summarize existing observations, without running trials.
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
@@ -135,6 +136,23 @@ export function summarize(archive, source) {
 	return { kind: archive.kind, source, groups };
 }
 
+// #6 timer records contain elapsed wall time and supplied usage inputs, but no provider metering.
+export function timerEvidence(bytes, source) {
+	const record = JSON.parse(bytes);
+	requireField(record?.kind === "timer" && hasText(record.runId) && Array.isArray(record.usageEvents),
+		source, "expected an archived #6 timer record");
+	const result = record.result;
+	requireField(["Running", "Stopping", "StopFailed", "Finished"].includes(result?.status)
+		&& Number.isSafeInteger(result.elapsedMs) && result.elapsedMs >= 0
+		&& (result.stopFailure === null || hasText(result.stopFailure)), source, "invalid timer result");
+	return {
+		kind: "local-timer-evidence",
+		source, sha256: createHash("sha256").update(bytes).digest("hex"), runId: record.runId,
+		timerResult: result, savedUsageInputs: record.usageEvents,
+		modelUsage: null, agentCostMicroUsd: null, score: null, judgeCostMicroUsd: null,
+	};
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	try {
 		const [operation, file, ...rest] = process.argv.slice(2);
@@ -142,7 +160,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 		if (operation === "manifest" && !file) output = manifest();
 		else if (operation === "summary" && file && !rest.length) {
 			output = summarize(JSON.parse(await readFile(file, "utf8")), file);
-		} else throw new Error("Usage: node scripts/trial-report.mjs manifest | summary FILE.json");
+		} else if (operation === "timer-evidence" && file && !rest.length) {
+			output = timerEvidence(await readFile(file), file);
+		} else throw new Error("Usage: node scripts/trial-report.mjs manifest | summary FILE.json | timer-evidence RECORD.json");
 		console.log(JSON.stringify(output, null, 2));
 	} catch (error) {
 		console.error(error.message);
