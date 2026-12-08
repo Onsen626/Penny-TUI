@@ -1,6 +1,6 @@
 // Locate evidence and its producer in an existing offline Run, without reopening its input files.
 import { join } from "node:path";
-import { showRun } from "./records.mjs";
+import { readArchivedRun } from "./records.mjs";
 
 export class FindingError extends Error {
 	constructor(state, detail) {
@@ -10,7 +10,7 @@ export class FindingError extends Error {
 }
 
 export function loadFindingRun(store, runId) {
-	const saved = showRun(store, runId);
+	const saved = readArchivedRun(store, runId);
 	if (saved.state !== "available") throw new FindingError(saved.state, saved.location);
 	const { record, output } = saved;
 	const { taskId, agentId, toolCallId, result } = record;
@@ -44,35 +44,18 @@ export function loadFindingRun(store, runId) {
 	} else if (record.config.kind === "document-review") {
 		const { report } = output;
 		const invalid = () => new FindingError("corrupt", outputPath);
-		if (
-			report?.taskId !== taskId ||
-			report.toolCallId !== toolCallId ||
-			report.supervisor?.agentId !== agentId ||
-			!Array.isArray(report.handoffs) ||
-			report.handoffs.length !== record.config.files.length
-		)
-			throw invalid();
 		taskSummary.inputs = record.config.files;
 		taskSummary.reportPath = outputPath;
 		taskSummary.conclusions = [];
 		evidenceIndex.push({ ...context, evidenceId: toolCallId, toolCallId, outputPath, sha256: result.outputSha256 });
 		for (const [i, handoff] of report.handoffs.entries()) {
-			const assignment = handoff?.assignment;
-			const reply = handoff?.reply;
-			const reviewerId = assignment?.reviewer?.agentId;
+			const { assignment, reply } = handoff;
+			const reviewerId = assignment.reviewer.agentId;
 			if (
-				typeof reviewerId !== "string" ||
 				!reviewerId.trim() ||
 				reviewerId === agentId ||
 				reviewerId === "main" ||
 				expertIds.has(reviewerId) ||
-				assignment.taskId !== taskId ||
-				assignment.supervisorId !== agentId ||
-				assignment.sequence !== i + 1 ||
-				assignment.file !== record.config.files[i] ||
-				reply?.taskId !== taskId ||
-				reply.to !== agentId ||
-				reply.from !== reviewerId ||
 				!["reviewed", "unavailable"].includes(reply.status) ||
 				!Array.isArray(reply.citations) ||
 				!Array.isArray(reply.unresolved) ||

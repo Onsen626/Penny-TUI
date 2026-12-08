@@ -76,11 +76,18 @@ function validRecord(record, runId) {
 	if (record.kind === "single-review") return validSingleRecord(record);
 	const hashedOutput = typeof result?.outputSha256 === "string" && /^[a-f0-9]{64}$/.test(result.outputSha256);
 	if (config?.kind === "document-review") {
-		return config.mode === "supervisor" && config.modelVersion === "offline-no-model" && config.tokenBudget === 0 &&
-			Array.isArray(config.files) && config.files.length === 2 && config.files[0] !== config.files[1] &&
-			config.files.every((file) => typeof file === "string" && file.length > 0) && hashedOutput &&
+		return (
+			config.mode === "supervisor" &&
+			config.modelVersion === "offline-no-model" &&
+			config.tokenBudget === 0 &&
+			Array.isArray(config.files) &&
+			config.files.length === 2 &&
+			config.files[0] !== config.files[1] &&
+			config.files.every((file) => typeof file === "string" && file.length > 0) &&
+			hashedOutput &&
 			((result.status === "completed" && result.endReason === "review_completed") ||
-				(result.status === "failed" && result.endReason === "material_unavailable"));
+				(result.status === "failed" && result.endReason === "material_unavailable"))
+		);
 	}
 	return (
 		typeof config?.file === "string" &&
@@ -94,7 +101,43 @@ function validRecord(record, runId) {
 	);
 }
 
+// A reviewer view must show the assignment and reply for that agent in the selected task.
+function validDocumentHandoffs(report, record) {
+	if (
+		report?.taskId !== record.taskId ||
+		report.toolCallId !== record.toolCallId ||
+		report.supervisor?.agentId !== record.agentId ||
+		!Array.isArray(report.handoffs) ||
+		report.handoffs.length !== 2
+	)
+		return false;
+	return report.handoffs.every((handoff, index) => {
+		const assignment = handoff?.assignment;
+		const reply = handoff?.reply;
+		return (
+			assignment?.sequence === index + 1 &&
+			assignment.taskId === record.taskId &&
+			assignment.file === record.config.files[index] &&
+			assignment.supervisorId === record.agentId &&
+			typeof assignment.reviewer?.agentId === "string" &&
+			reply?.taskId === record.taskId &&
+			reply.from === assignment.reviewer.agentId &&
+			reply.to === record.agentId
+		);
+	});
+}
+
 export function showRun(store, runId) {
+	const saved = readArchivedRun(store, runId);
+	// The history menu needs the recorded role label; finding exports only need the producer ID.
+	if (saved.state === "available" && saved.record.config.kind === "document-review" &&
+		!saved.output.report.handoffs.every(({ assignment }) => typeof assignment.reviewer.role === "string")) {
+		return { state: "corrupt", location: join(store, runId, "output.txt"), record: saved.record };
+	}
+	return saved;
+}
+
+export function readArchivedRun(store, runId) {
 	const location = join(store, runId);
 	const directory = statSync(location, { throwIfNoEntry: false });
 	if (!directory) return { state: "not_generated", location };
@@ -130,11 +173,14 @@ export function showRun(store, runId) {
 		return { state: "corrupt", location: outputPath, record };
 	const text = bytes.toString("utf8");
 	if (record.config.kind === "document-review") {
+		let report;
 		try {
-			return { state: "available", record, output: { state: "available", report: JSON.parse(text) } };
+			report = JSON.parse(text);
 		} catch {
 			return { state: "corrupt", location: outputPath, record };
 		}
+		if (!validDocumentHandoffs(report, record)) return { state: "corrupt", location: outputPath, record };
+		return { state: "available", record, output: { state: "available", report } };
 	}
 	return { state: "available", record, output: { state: "available", text } };
 }
