@@ -63,7 +63,9 @@ function describeResult(saved) {
 		return saved.output.text ?? saved.record.result.detail ?? saved.record.plan.reads
 			.filter((read) => read.status === "failed").map((read) => read.attempts.at(-1).detail).join("\n");
 	}
-	const { summary } = saved.output.report;
+	const { summary, evidenceReview } = saved.output.report;
+	const decision = evidenceReview.state === "not_needed" ? "Evidence review: not needed (local rules)"
+		: `Evidence review (local rules): ${evidenceReview.reply.conclusion}`;
 	return [`Reviewed: ${summary.reviewed} · Unavailable: ${summary.unavailable} · Unresolved: ${summary.unresolved.length}`,
-		...summary.conclusions.map(({ file, conclusion }) => `${file}: ${conclusion}`)].join("\n");
+		...summary.conclusions.map(({ file, conclusion }) => `${file}: ${conclusion}`), decision].join("\n");
 }

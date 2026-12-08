@@ -1,5 +1,6 @@
 // Two fixed document handoffs. The file contents and reviewer replies are always data.
 import { randomUUID } from "node:crypto";
+import { citedField, reviewCitations } from "./citation-review.mjs";
 import { loadProfile } from "./offline-review/load.mjs";
 import { createRun, finishRun, readTextBytes } from "./records.mjs";
 
@@ -12,12 +13,11 @@ export async function reviewDocuments(store, files, task) {
 	});
 	const run = createRun(store);
 	const { taskId, agentId, toolCallId } = run.ids;
-	const [editor, ...reviewers] = roles;
+	const [editor, basicReviewer, evidenceReviewer] = roles;
 	const supervisor = { ...editor, agentId };
 	const handoffs = [];
-	for (const [index, role] of reviewers.entries()) {
-		const file = files[index];
-		const reviewer = { ...role, agentId: `agent-${randomUUID()}` };
+	for (const [index, file] of files.entries()) {
+		const reviewer = { ...basicReviewer, agentId: `agent-${randomUUID()}` };
 		const assignment = { sequence: index + 1, taskId, supervisorId: agentId, reviewer, file };
 		const reply = {
 			taskId: assignment.taskId,
@@ -35,8 +35,12 @@ export async function reviewDocuments(store, files, task) {
 		unresolved: handoffs.flatMap(({ assignment, reply }) =>
 			reply.unresolved.map((item) => ({ file: assignment.file, ...item }))),
 	};
+	const evidenceReview = reviewCitations(handoffs, evidenceReviewer);
+	if (evidenceReview.state === "reviewed" && evidenceReview.reply.status !== "consistent") {
+		summary.unresolved.push({ agentId: evidenceReview.reply.from, detail: evidenceReview.reply.conclusion });
+	}
 	const { path, version, sha256 } = profile;
-	const report = { task, taskId, toolCallId, supervisor, profile: { path, version, sha256 }, handoffs, summary };
+	const report = { task, taskId, toolCallId, supervisor, profile: { path, version, sha256 }, handoffs, evidenceReview, summary };
 	const config = { kind: "document-review", files, mode: "supervisor", modelVersion: "offline-no-model", tokenBudget: 0 };
 	const result = summary.unavailable
 		? { status: "failed", endReason: "material_unavailable" }
@@ -61,7 +65,7 @@ function proofreadFile(file) {
 		if (/[ \t]+$/.test(quote)) details.push("行末有空格或制表符。");
 		if (quote.trim() && quote === lines[index - 1]) details.push("与上一行文字完全相同，请确认是否重复。");
 		if (/\b(?:TODO|TBD)\b/i.test(quote)) details.push("原文包含 TODO 或 TBD 标记，请确认内容是否完整。");
-		if (details.length) {
+		if (details.length || citedField(quote)) {
 			citations.push({ line, quote });
 			for (const detail of details) unresolved.push({ line, detail });
 		}

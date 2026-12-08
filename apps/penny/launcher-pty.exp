@@ -29,7 +29,7 @@ proc enter {value} {
 	send -- "\r"
 }
 set f [open "source notes.txt" w]
-puts $f "Library opens at nine."
+puts $f "Library opens at nine.\nOpening time: 09:00"
 close $f
 send -- "\r"
 see "Task description"
@@ -61,7 +61,7 @@ enter "/penny-mode"
 see "Penny document review"
 puts "PASS: cancel returns to the editor; chat creates no Run; /penny-mode reopens"
 set f [open second.txt w]
-puts $f "TODO: confirm the time."
+puts $f "TODO: confirm the time.\nOpening time: 09:00"
 close $f
 send -- "\033\[B"
 after 100
@@ -78,7 +78,30 @@ see "review_completed"
 see "Reviewed: 2"
 see "Unresolved: 1"
 puts "PASS: Supervisor reviewed both documents and flagged one unresolved item"
-file delete "source notes.txt" second.txt
+see "Evidence review: not needed"
+puts "PASS: matching source lines skipped the additional review ($supervisor)"
+# A different pair shares a named field and disagrees. Only this pair needs the evidence reviewer.
+set f [open "notice.txt" w]
+puts $f "Opening time: 09:00"
+close $f
+set f [open "minutes.txt" w]
+puts $f "Meeting minutes\nOpening time: 10:00"
+close $f
+enter "/penny-mode"
+see "Penny document review"
+send -- "\033\[B"
+after 100
+send -- "\r"
+see "Task description"
+enter "Resolve opening time discrepancy"
+see "Local file 1 of 2"
+enter "notice.txt"
+see "Local file 2 of 2"
+enter "minutes.txt"
+set disputed [receipt]
+while {$disputed eq $single || $disputed eq $supervisor} {set disputed [receipt]}
+see {Opening time: conflicting values "09:00" / "10:00"}
+file delete "source notes.txt" second.txt notice.txt minutes.txt
 foreach {id role evidence} [list $single "Single reviewer:" {Library opens at nine.} $supervisor "Supervisor:" "Proofread two notices"] {
 	enter "/penny-history $id"
 	see "Tasks in $id"
@@ -98,6 +121,25 @@ foreach {id role evidence} [list $single "Single reviewer:" {Library opens at ni
 	set export [exec node --disable-warning=ExperimentalWarning [file join $repo apps/penny/findings-cli.mjs] export $id --store $store]
 	if {[string first $id $export] < 0 || [string first "evidenceId" $export] < 0} {error "Missing exported evidence for $id"}
 }
+enter "/penny-history $disputed"
+see "Tasks in $disputed"
+send -- "\r"
+see "evidence-reviewer:"
+for {set i 0} {$i < 3} {incr i} {
+	send -- "\033\[B"
+	after 100
+}
+send -- "\r"
+see "Output: available"
+see "Opening time: 09:00"
+see "Rows "
+puts "PASS: /penny-history $disputed reopened the extra reviewer's original quotation"
+send -- "\033"
+see "Recorded agents for"
+send -- "\033"
+see "Tasks in $disputed"
+send -- "\033"
+after 300
 enter "/quit"
 expect {
 	eof {}

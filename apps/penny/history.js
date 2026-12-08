@@ -75,9 +75,11 @@ function recordedViews(saved) {
 		if (saved.state !== "available") return views.set(supervisor, () => saved.location);
 		const report = saved.output.report;
 		views.set(supervisor, () => JSON.stringify(report, null, 2));
-		for (const handoff of report.handoffs) {
+		const handoffs = report.evidenceReview?.state === "reviewed" ? [...report.handoffs, report.evidenceReview] : report.handoffs;
+		for (const handoff of handoffs) {
 			const { role, agentId } = handoff.assignment.reviewer;
-			views.set(displayText(`${role}: ${agentId}`), () => JSON.stringify(handoff, null, 2));
+			views.set(displayText(`${role}: ${agentId}`), () => JSON.stringify(handoff === report.evidenceReview
+				? { reply: handoff.reply, assignment: handoff.assignment, method: handoff.method } : handoff, null, 2));
 		}
 		return views;
 	}

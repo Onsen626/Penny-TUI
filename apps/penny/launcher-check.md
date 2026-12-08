@@ -76,3 +76,37 @@ native editor, OAuth code, package dependencies or command installation.
 working directory, ordinary chat, legacy exports and uninstall against the task. Both review axes
 were performed by the assigned worker. Logs from restricted tests on the original OAuth base are
 historical evidence; `final-*` logs in `.artifacts/penny-launcher/` belong to the final checkout.
+
+## Conditional Supervisor follow-up
+
+The separate launcher commit `e28670baa` used #5's fixed pair. From that public `/penny-mode`
+command, two samples (notice and meeting minutes) both failed the same assertion: the evidence
+reviewer had been assigned even before checking the citations. The missing-material test also found
+no recorded review decision. On the updated command, the same assertions passed:
+
+| Source texts | Observable decision and result |
+| --- | --- |
+| Both give `Opening time: 09:00` | Two basic replies; no evidence-reviewer assignment or reply. PTY Run `run-2463421f-ff56-4cef-87ce-43b5cd1a1dbd`. |
+| Notice gives 09:00, minutes give 10:00 | The fixed evidence reviewer reopened both selected files. Its returned source quotes, file names and line numbers support the supervisor's unresolved conclusion. PTY Run `run-38ffdaaf-97c9-49fe-a299-87591ab58150`. |
+| One source missing or missing the named field | The extra reply reports insufficient evidence. Earlier readable material and unresolved items remain in the archive. |
+| `Place: North Hall` vs. `Place: North   Hall` | The extra reply confirmed equivalence after normalizing spacing; no disagreement remained open. |
+
+The decision is a local comparison of named fields and quote availability. The reviewer uses only
+the two supplied paths. Its conclusion concerns what the sources say, not which source is true.
+It does not contact a model. Older Supervisor archives retain their original role names and views.
+
+The PTY initially timed out selecting the extra reviewer's archived reply. After adding its
+history view, the same test displayed its own quotation after both documents had been deleted.
+Export originally returned no evidence for that reviewer; the same assertion now verifies both
+source lines and the unresolved conclusion. A modified test archive with a mismatched reply sender
+initially appeared available and now returns corrupt. Logs: `10-conditional`, `11-history`,
+`12-export`, and `13-archive` red/green pairs alongside the original launcher evidence.
+
+**Standards review:** checked the conditional branch, stored-file validation and exports against
+the existing #5 reader and #8 evidence indices. The extra role has a fixed recipient, fixed local
+reader and a single return; the export points to its exact saved quotes. No generic scheduler,
+model/tool selection or additional process was introduced.
+**Spec review:** exercised matching, conflicting and missing materials; reopened the archived reply
+in Pi; verified the new conclusion is used by the supervisor and exported. The older `pi` 1.7.0
+also opened its native editor and exited via `/quit`; its installed binary digest remained
+`e79626f2dd6f94aa45d30f3fa63cd84319a6eefcd150b353cfaf274366926774`.

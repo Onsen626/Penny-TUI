@@ -133,7 +133,7 @@ function validDocumentHandoffs(report, record) {
 		report.handoffs.length !== 2
 	)
 		return false;
-	return report.handoffs.every((handoff, index) => {
+	const basicValid = report.handoffs.every((handoff, index) => {
 		const assignment = handoff?.assignment;
 		const reply = handoff?.reply;
 		return (
@@ -147,6 +147,23 @@ function validDocumentHandoffs(report, record) {
 			reply.to === record.agentId
 		);
 	});
+	if (!basicValid) return false;
+	const review = report.evidenceReview;
+	if (review === undefined) return true; // Original #5 reports contain only the two mandatory handoffs.
+	if (review?.method !== "local-rules") return false;
+	if (review.state === "not_needed") return review.assignment === undefined && review.reply === undefined;
+	if (review.state !== "reviewed") return false;
+	const { assignment, reply } = review;
+	const reviewer = assignment?.reviewer;
+	return assignment?.taskId === record.taskId && assignment.supervisorId === record.agentId &&
+		Array.isArray(assignment.files) && assignment.files.length === 2 &&
+		assignment.files.every((file, index) => file === record.config.files[index]) &&
+		reviewer?.role === "evidence-reviewer" && typeof reviewer.agentId === "string" && reviewer.agentId.startsWith("agent-") &&
+		reviewer.agentId !== record.agentId && report.handoffs.every((item) => item.assignment.reviewer.agentId !== reviewer.agentId) &&
+		reply?.taskId === record.taskId && reply.from === reviewer.agentId && reply.to === record.agentId &&
+		["consistent", "conflict", "insufficient"].includes(reply.status) && typeof reply.conclusion === "string" &&
+		Array.isArray(reply.citations) && reply.citations.every((item) => record.config.files.includes(item?.file) &&
+			Number.isSafeInteger(item.line) && item.line > 0 && typeof item.quote === "string");
 }
 
 export function showRun(store, runId) {

@@ -74,20 +74,23 @@ export function loadFindingRun(store, runId) {
 				if (typeof item?.detail !== "string") throw invalid();
 				unresolved.push({ taskId, agentId: reviewerId, file: assignment.file, detail: item.detail });
 			}
-			for (const [j, citation] of reply.citations.entries()) {
+			indexCitations(reply.citations, `/handoffs/${i}/reply/citations`, reviewerId, assignment.file);
+		}
+		const review = report.evidenceReview;
+		if (review?.state === "reviewed") {
+			const { from, status, conclusion, citations } = review.reply;
+			expertIds.add(from);
+			taskSummary.conclusions.push({ agentId: from, files: record.config.files, status, detail: conclusion });
+			if (status !== "consistent") unresolved.push({ taskId, agentId: from, detail: conclusion });
+			indexCitations(citations, "/evidenceReview/reply/citations", from);
+		}
+		function indexCitations(citations, pointer, producer, file) {
+			for (const [index, citation] of citations.entries()) {
 				if (!Number.isSafeInteger(citation?.line) || citation.line < 1 || typeof citation.quote !== "string")
 					throw invalid();
-				const jsonPointer = `/handoffs/${i}/reply/citations/${j}/quote`;
-				evidenceIndex.push({
-					...context,
-					agentId: reviewerId,
-					toolCallId,
-					evidenceId: `${toolCallId}#${jsonPointer}`,
-					outputPath,
-					jsonPointer,
-					sourceFile: assignment.file,
-					sourceLine: citation.line,
-				});
+				const jsonPointer = `${pointer}/${index}/quote`;
+				evidenceIndex.push({ ...context, agentId: producer, toolCallId, evidenceId: `${toolCallId}#${jsonPointer}`,
+					outputPath, jsonPointer, sourceFile: file ?? citation.file, sourceLine: citation.line });
 			}
 		}
 	} else {
