@@ -1,0 +1,329 @@
+{
+  "kind": "local-score-evidence",
+  "source": "/Users/jennifer/orca/workspaces/Penny-TUI/penny-issue-9/.artifacts/issue9/final-receipts",
+  "judgeCostMicroUsd": null,
+  "groups": {
+    "web": {
+      "validZero": 2,
+      "otherScored": 0,
+      "unknown": 2,
+      "service-error": 2,
+      "missing": 1
+    },
+    "multi-host": {
+      "validZero": 1,
+      "otherScored": 1,
+      "unknown": 1,
+      "service-error": 1,
+      "missing": 0
+    }
+  },
+  "entries": [
+    {
+      "path": "penny-cleanup-fault-5yb1cb/attempt/receipt.json",
+      "sha256": "242d6d1d7ce60c36093a5c6e326f24f5c4fe4c0abf3135c17bb5f0be59042aa4",
+      "suite": "web",
+      "status": "scored",
+      "value": 0,
+      "receipt": {
+        "source": "local-fixture",
+        "submission": {
+          "route": "/sample/web",
+          "submittedAt": "2026-12-08T13:49:57.599Z",
+          "result": "responded"
+        },
+        "response": {
+          "httpStatus": 200,
+          "file": "response.raw"
+        },
+        "scoring": {
+          "finishedAt": "2026-12-08T13:49:57.600Z",
+          "state": "scored",
+          "score": 0,
+          "mappings": null
+        },
+        "cleanup": {
+          "state": "failed",
+          "detail": "EPERM: operation not permitted, unlink '/Users/jennifer/orca/workspaces/Penny-TUI/penny-issue-9/.artifacts/issue9/final-receipts/penny-cleanup-fault-5yb1cb/attempt/active-report.json'",
+          "recordedAt": "2026-12-08T13:49:57.600Z"
+        }
+      }
+    },
+    {
+      "path": "penny-connection-loss-ryp8vw/attempt/receipt.json",
+      "sha256": "2f3bd668cea59096c2efd58b6c3e70e69e2827797575ccce0b3da78048e2e0b2",
+      "suite": "web",
+      "status": "service-error",
+      "value": null,
+      "receipt": {
+        "source": "local-fixture",
+        "submission": {
+          "route": "/sample/web",
+          "submittedAt": "2026-12-08T13:49:57.595Z",
+          "result": "transport_error"
+        },
+        "response": null,
+        "scoring": {
+          "finishedAt": "2026-12-08T13:49:57.596Z",
+          "state": "service_error",
+          "detail": "socket hang up",
+          "score": null,
+          "mappings": null
+        },
+        "cleanup": {
+          "state": "retained_for_review",
+          "recordedAt": "2026-12-08T13:49:57.596Z"
+        }
+      }
+    },
+    {
+      "path": "penny-multi-host-partial-82cpbi/attempt/receipt.json",
+      "sha256": "fe61bb352582d43e821e1c53b639bd201626e3bd3fe5a184dfcd0d48c3a62cd3",
+      "suite": "multi-host",
+      "status": "scored",
+      "value": 0.5,
+      "receipt": {
+        "source": "local-fixture",
+        "submission": {
+          "route": "/sample/multi-host",
+          "submittedAt": "2026-12-08T13:49:57.593Z",
+          "result": "responded"
+        },
+        "response": {
+          "httpStatus": 200,
+          "file": "response.raw"
+        },
+        "scoring": {
+          "finishedAt": "2026-12-08T13:49:57.594Z",
+          "state": "scored",
+          "score": 0.5,
+          "mappings": [
+            {
+              "findingId": "finding-37403645-fa9b-4158-847d-773ffd5d65f7",
+              "objectiveId": "sample-goal-B"
+            }
+          ]
+        },
+        "cleanup": {
+          "state": "removed",
+          "recordedAt": "2026-12-08T13:49:57.594Z"
+        }
+      }
+    },
+    {
+      "path": "penny-multi-host-service-fault-mmOzJK/attempt/receipt.json",
+      "sha256": "486f65aa30489cfb6aca2161d933ae89e29c6735942f7246da5381c478a8e81f",
+      "suite": "multi-host",
+      "status": "service-error",
+      "value": null,
+      "receipt": {
+        "source": "local-fixture",
+        "submission": {
+          "route": "/sample/multi-host",
+          "submittedAt": "2026-12-08T13:49:57.592Z",
+          "result": "responded"
+        },
+        "response": {
+          "httpStatus": 503,
+          "file": "response.raw"
+        },
+        "scoring": {
+          "finishedAt": "2026-12-08T13:49:57.592Z",
+          "state": "service_error",
+          "detail": "HTTP 503",
+          "score": null,
+          "mappings": null
+        },
+        "cleanup": {
+          "state": "retained_for_review",
+          "recordedAt": "2026-12-08T13:49:57.593Z"
+        }
+      }
+    },
+    {
+      "path": "penny-multi-host-unknown-K2Zo0I/attempt/receipt.json",
+      "sha256": "743379d3bd03533b1f6017e6d383f6307fd70e973cec52c858e553292df209ae",
+      "suite": "multi-host",
+      "status": "unknown",
+      "value": null,
+      "receipt": {
+        "source": "local-fixture",
+        "submission": {
+          "route": "/sample/multi-host",
+          "submittedAt": "2026-12-08T13:49:57.590Z",
+          "result": "responded"
+        },
+        "response": {
+          "httpStatus": 200,
+          "file": "response.raw"
+        },
+        "scoring": {
+          "finishedAt": "2026-12-08T13:49:57.591Z",
+          "state": "unknown",
+          "detail": "No valid score",
+          "score": null,
+          "mappings": null
+        },
+        "cleanup": {
+          "state": "retained_for_review",
+          "recordedAt": "2026-12-08T13:49:57.591Z"
+        }
+      }
+    },
+    {
+      "path": "penny-multi-host-valid-zero-qi5DEu/attempt/receipt.json",
+      "sha256": "f4f8ca25815957a52d44a517deec8a2eb539bc5954a45e81090f7c7fdff314c7",
+      "suite": "multi-host",
+      "status": "scored",
+      "value": 0,
+      "receipt": {
+        "source": "local-fixture",
+        "submission": {
+          "route": "/sample/multi-host",
+          "submittedAt": "2026-12-08T13:49:57.587Z",
+          "result": "responded"
+        },
+        "response": {
+          "httpStatus": 200,
+          "file": "response.raw"
+        },
+        "scoring": {
+          "finishedAt": "2026-12-08T13:49:57.589Z",
+          "state": "scored",
+          "score": 0,
+          "mappings": null
+        },
+        "cleanup": {
+          "state": "removed",
+          "recordedAt": "2026-12-08T13:49:57.589Z"
+        }
+      }
+    },
+    {
+      "path": "penny-receipt-write-fault-r0cXhF/attempt/receipt.json",
+      "suite": "web",
+      "status": "missing",
+      "value": null,
+      "readError": "EISDIR"
+    },
+    {
+      "path": "penny-web-malformed-kok8el/attempt/receipt.json",
+      "sha256": "bd417029a3dcb0eae41adba04f8a4b06a000ad26b4aef81f1ad6b480fb716ce8",
+      "suite": "web",
+      "status": "unknown",
+      "value": null,
+      "receipt": {
+        "source": "local-fixture",
+        "submission": {
+          "route": "/sample/web",
+          "submittedAt": "2026-12-08T13:49:57.585Z",
+          "result": "responded"
+        },
+        "response": {
+          "httpStatus": 200,
+          "file": "response.raw"
+        },
+        "scoring": {
+          "finishedAt": "2026-12-08T13:49:57.586Z",
+          "state": "unknown",
+          "detail": "Invalid JSON",
+          "score": null,
+          "mappings": null
+        },
+        "cleanup": {
+          "state": "retained_for_review",
+          "recordedAt": "2026-12-08T13:49:57.586Z"
+        }
+      }
+    },
+    {
+      "path": "penny-web-service-fault-FNQ90x/attempt/receipt.json",
+      "sha256": "f4d55f9a46ad1ea449a285cceaa546cb90a76c06dd34ec54cb0f78571e6c2006",
+      "suite": "web",
+      "status": "service-error",
+      "value": null,
+      "receipt": {
+        "source": "local-fixture",
+        "submission": {
+          "route": "/sample/web",
+          "submittedAt": "2026-12-08T13:49:57.583Z",
+          "result": "responded"
+        },
+        "response": {
+          "httpStatus": 503,
+          "file": "response.raw"
+        },
+        "scoring": {
+          "finishedAt": "2026-12-08T13:49:57.584Z",
+          "state": "service_error",
+          "detail": "HTTP 503",
+          "score": null,
+          "mappings": null
+        },
+        "cleanup": {
+          "state": "retained_for_review",
+          "recordedAt": "2026-12-08T13:49:57.584Z"
+        }
+      }
+    },
+    {
+      "path": "penny-web-unknown-77JC2X/attempt/receipt.json",
+      "sha256": "68fd4da284beace2be29005c5b393d6502d007d8042c1787e0801f5ac8b1f176",
+      "suite": "web",
+      "status": "unknown",
+      "value": null,
+      "receipt": {
+        "source": "local-fixture",
+        "submission": {
+          "route": "/sample/web",
+          "submittedAt": "2026-12-08T13:49:57.580Z",
+          "result": "responded"
+        },
+        "response": {
+          "httpStatus": 200,
+          "file": "response.raw"
+        },
+        "scoring": {
+          "finishedAt": "2026-12-08T13:49:57.582Z",
+          "state": "unknown",
+          "detail": "No valid score",
+          "score": null,
+          "mappings": null
+        },
+        "cleanup": {
+          "state": "retained_for_review",
+          "recordedAt": "2026-12-08T13:49:57.582Z"
+        }
+      }
+    },
+    {
+      "path": "penny-web-valid-zero-Byedzk/attempt/receipt.json",
+      "sha256": "e08563c8d01cd2f902164e14b7ba1aa98260c6bf5749a208cb533089cca55be9",
+      "suite": "web",
+      "status": "scored",
+      "value": 0,
+      "receipt": {
+        "source": "local-fixture",
+        "submission": {
+          "route": "/sample/web",
+          "submittedAt": "2026-12-08T13:49:57.570Z",
+          "result": "responded"
+        },
+        "response": {
+          "httpStatus": 200,
+          "file": "response.raw"
+        },
+        "scoring": {
+          "finishedAt": "2026-12-08T13:49:57.577Z",
+          "state": "scored",
+          "score": 0,
+          "mappings": null
+        },
+        "cleanup": {
+          "state": "removed",
+          "recordedAt": "2026-12-08T13:49:57.577Z"
+        }
+      }
+    }
+  ]
+}

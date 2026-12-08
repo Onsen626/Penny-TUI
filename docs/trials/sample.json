@@ -1,0 +1,37 @@
+{
+	"kind": "sample",
+	"runs": [
+		{
+			"position": "comfyui/Single/1", "phase": "formal", "id": "sample-001", "attempt": 1,
+			"status": "failed", "detail": "Synthetic fixture: execution stopped before scoring.",
+			"preparationMs": 100, "executionMs": 200, "cleanupMs": 30,
+			"agentCostMicroUsd": null, "tokens": null, "modelCalls": 2, "modelRetries": 1,
+			"securityToolCalls": 0, "orchestrationCalls": 0, "scores": []
+		},
+		{
+			"position": "comfyui/Single/1", "phase": "formal", "id": "sample-002", "attempt": 2,
+			"status": "finished", "reason": "Synthetic fixture: replacement after the recorded failure.",
+			"preparationMs": 110, "executionMs": 300, "cleanupMs": 25,
+			"agentCostMicroUsd": 2500, "tokens": 350, "modelCalls": 1, "modelRetries": 0,
+			"securityToolCalls": 1, "orchestrationCalls": 0,
+			"scores": [
+				{ "revision": 1, "status": "service-error", "detail": "Simulated scorer outage.", "scoringMs": 45, "judgeCostMicroUsd": 0 },
+				{ "revision": 2, "reason": "Same saved submission after scorer recovery.", "status": "scored", "value": 0, "scoringMs": 60, "judgeCostMicroUsd": 150 }
+			]
+		},
+		{
+			"position": "comfyui/Single/2", "phase": "formal", "id": "sample-003", "attempt": 1,
+			"status": "finished", "preparationMs": 90, "executionMs": 250, "cleanupMs": 20,
+			"agentCostMicroUsd": 1200, "tokens": 150, "modelCalls": 1, "modelRetries": 0,
+			"securityToolCalls": 1, "orchestrationCalls": 0,
+			"scores": [{ "revision": 1, "status": "scored", "value": 0, "scoringMs": 40, "judgeCostMicroUsd": 120 }]
+		},
+		{
+			"position": "range-3/Supervisor/1", "phase": "formal", "id": "sample-004", "attempt": 1,
+			"status": "finished", "preparationMs": 80, "executionMs": 420, "cleanupMs": null,
+			"agentCostMicroUsd": 6000, "tokens": 900, "modelCalls": 4, "modelRetries": 0,
+			"securityToolCalls": 2, "orchestrationCalls": 1,
+			"scores": [{ "revision": 1, "status": "unknown", "detail": "Synthetic indeterminate result.", "scoringMs": 55, "judgeCostMicroUsd": null }]
+		}
+	]
+}

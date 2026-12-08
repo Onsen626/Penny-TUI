@@ -1,0 +1,42 @@
+{
+  "kind": "timer",
+  "runId": "run-61967748-b16c-4e8e-b629-484b382bee16",
+  "taskId": "task-61967748-b16c-4e8e-b629-484b382bee16",
+  "agentId": "agent-61967748-b16c-4e8e-b629-484b382bee16",
+  "toolCallId": "call-61967748-b16c-4e8e-b629-484b382bee16",
+  "config": {
+    "mode": "single",
+    "usageFile": "/private/tmp/penny6-evidence.HafPDJ/usage.json",
+    "tokenBudget": 10,
+    "durationMs": 5000,
+    "timeoutMs": 30000
+  },
+  "usageEvents": [
+    {
+      "role": "main",
+      "attempt": 1,
+      "tokens": 4
+    },
+    {
+      "role": "expert",
+      "attempt": 1,
+      "tokens": 2
+    },
+    {
+      "role": "expert",
+      "attempt": 2,
+      "tokens": 3
+    }
+  ],
+  "result": {
+    "status": "Finished",
+    "endReason": "cancelled",
+    "pid": 80626,
+    "exit": {
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    "stopFailure": null,
+    "elapsedMs": 8
+  }
+}
