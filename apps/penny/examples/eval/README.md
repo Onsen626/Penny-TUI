@@ -34,6 +34,20 @@ Both profiles exercise a valid zero, an unknown verdict and HTTP 503; the last t
 Additional tests cover malformed response text, connection loss, receipt-write failure and cleanup failure.
 The deliberately failed receipt-write test leaves its attempted receipt path as a directory.
 
+To submit a new export to an already listening **local test service**, use the public CLI. The host is
+fixed to `127.0.0.1`; select one bundled profile (`web` or `multi-host`) and its listening port.
+Create the parent directory first. The attempt directory must not already exist.
+
+```sh
+mkdir -p "$RECEIPTS/web"
+node apps/penny/sample-eval.mjs submit "$REPORT" web "$PORT" "$RECEIPTS/web/attempt"
+node scripts/trial-report.mjs score-evidence "$RECEIPTS"
+```
+
+Exit 0 means the receipt was written. Read `scoring.state` and `cleanup.state` for the verdict and cleanup
+outcome, including a service error. For a self-contained test that supplies both local service responses,
+see the [offline integration check](../../offline-integration.md).
+
 **External integration remains open.** No official WebExploitBench or PostExploitBench receipt was found in
 the supplied #8 QA artifacts, the #9 issue or the repository branch. The tests verify local file retention,
 not live environment retention or target cleanup. #9 still needs a traceable official submission, frozen

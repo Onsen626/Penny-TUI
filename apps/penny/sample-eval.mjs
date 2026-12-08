@@ -4,6 +4,8 @@ import { copyFileSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from
 import { request } from "node:http";
 import { join } from "node:path";
 import { buffer } from "node:stream/consumers";
+import { pathToFileURL } from "node:url";
+import { localPath } from "./records.mjs";
 
 // directory must be new: each attempt keeps its own submission and receipt.
 export async function submitSample({ reportPath, config, port, directory }) {
@@ -91,4 +93,22 @@ function interpretReply(response, transportError) {
 	if (reply?.verdict === "scored" && Number.isFinite(reply.score) && reply.score >= 0 && reply.score <= 1)
 		return { state: "scored", score: reply.score, mappings };
 	return { state: "unknown", detail: "No valid score", score: null, mappings };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+	try {
+		const [action, report, profile, port, directory, ...rest] = process.argv.slice(2);
+		if (action !== "submit" || !report || !["web", "multi-host"].includes(profile) ||
+			!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535 || !directory || rest.length) {
+			throw new Error("Usage: node apps/penny/sample-eval.mjs submit REPORT.json web|multi-host LOOPBACK_PORT ATTEMPT_DIR");
+		}
+		const profiles = JSON.parse(readFileSync(new URL("./examples/eval/profiles.json", import.meta.url), "utf8"));
+		const receipt = await submitSample({
+			reportPath: localPath(report), config: profiles[profile], port: Number(port), directory: localPath(directory),
+		});
+		console.log(JSON.stringify(receipt, null, 2));
+	} catch (error) {
+		console.error(error.message);
+		process.exitCode = 1;
+	}
 }

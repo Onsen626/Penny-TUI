@@ -88,6 +88,9 @@ Run `node --test apps/penny/sample-eval.test.mjs` to submit a saved #8 report to
 profiles and check scoring, receipt storage and cleanup. See the [sample contract and evidence
 instructions](examples/eval/README.md) to keep the submissions, raw replies and receipts.
 
+The [offline integration check](offline-integration.md) uses a fresh export, submits it through the CLI to
+both local profiles, and verifies that neither receipt adds a formal trial.
+
 ## Inspect history inside Pi
 
 With the Pi 1.8 terminal installed, load the extension when opening Pi:
