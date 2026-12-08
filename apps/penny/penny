@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -eq 1 ] && [ "$1" = "--help" ]; then
+	printf '%s\n' 'Usage: penny [--penny-store DIR]' \
+		'Open Pi to review local text: Single quotes source lines; Supervisor proofreads two documents.' \
+		'Use /penny-mode to choose again and /penny-history to inspect a saved Run ID.'
+	exit 0
+fi
+
+if ! { [ "$#" -eq 0 ] || { [ "$#" -eq 2 ] && [ "$1" = "--penny-store" ] && [ -n "$2" ]; }; }; then
+	echo 'Usage: penny [--penny-store DIR] | penny --help' >&2
+	exit 2
+fi
+
+app=$(node -p 'require("path").dirname(require("fs").realpathSync(process.argv[1]))' "$0")
+cli="$app/../../packages/coding-agent/dist/bundle/cli.js"
+if [ ! -f "$cli" ]; then
+	echo 'Build this checkout with npm run build before starting penny.' >&2
+	exit 1
+fi
+exec node "$cli" --offline --no-approve --no-session --no-tools --no-mcp --no-extensions --no-skills \
+	--no-prompt-templates --no-context-files -e "$app/history.js" -e "$app/mode.js" "$@"

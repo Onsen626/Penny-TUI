@@ -1,17 +1,17 @@
 // Store and read the complete result of one offline UTF-8 file read.
 import { isUtf8 } from "node:buffer";
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { validSingleRecord } from "./single-record.mjs";
 
 const runIdPattern = /^run-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-export function localPath(value) {
+export function localPath(value, cwd = process.cwd()) {
 	if (!value || /^[a-z][a-z0-9+.-]*:\/\//i.test(value) || /^[\\/]{2}/.test(value)) {
 		throw new Error("Expected a local filesystem path");
 	}
-	return resolve(value);
+	return resolve(cwd, value);
 }
 
 export function isRunId(value) {
@@ -31,7 +31,7 @@ function identifiers(runId) {
 	return { runId, taskId: `task-${suffix}`, agentId: `agent-${suffix}`, toolCallId: `call-${suffix}` };
 }
 
-function digest(bytes) {
+export function digest(bytes) {
 	return createHash("sha256").update(bytes).digest("hex");
 }
 
@@ -46,25 +46,47 @@ export function readRegularFile(path) {
 	}
 }
 
-export function startRun(store, config) {
+export function createRun(store) {
 	const ids = identifiers(`run-${randomUUID()}`);
 	const location = join(store, ids.runId);
 	mkdirSync(store, { recursive: true, mode: 0o700 });
 	mkdirSync(location, { mode: 0o700 });
+	return { ids, location };
+}
 
+export function saveRecord(location, record) {
+	const temp = join(location, "record.tmp");
+	writeFileSync(temp, JSON.stringify(record, null, 2), { mode: 0o600 });
+	renameSync(temp, join(location, "record.json"));
+}
+
+export function readTextBytes(path) {
+	const bytes = readRegularFile(path);
+	if (!isUtf8(bytes)) throw new Error("Expected UTF-8 text");
+	return bytes;
+}
+
+export function finishRun({ ids, location }, config, result, output) {
+	if (output !== undefined) {
+		writeFileSync(join(location, "output.txt"), output, { mode: 0o600 });
+		result = { ...result, outputSha256: digest(output) };
+	}
+	const record = { ...ids, config, result };
+	saveRecord(location, record);
+	return { runId: ids.runId, status: result.status, endReason: result.endReason, location };
+}
+
+export function startRun(store, config) {
+	const run = createRun(store);
 	let bytes;
 	let result;
 	try {
-		bytes = readRegularFile(config.file);
-		if (!isUtf8(bytes)) throw new Error("Expected UTF-8 text");
-		result = { status: "completed", endReason: "file_read", outputSha256: digest(bytes) };
+		bytes = readTextBytes(config.file);
+		result = { status: "completed", endReason: "file_read" };
 	} catch (error) {
 		result = { status: "failed", endReason: "input_read_failed", detail: error.message };
 	}
-	if (result.status === "completed") writeFileSync(join(location, "output.txt"), bytes, { mode: 0o600 });
-	const record = { ...ids, config, result };
-	writeFileSync(join(location, "record.json"), JSON.stringify(record, null, 2), { mode: 0o600 });
-	return { runId: ids.runId, status: result.status, endReason: result.endReason, location };
+	return finishRun(run, config, result, bytes);
 }
 
 function validRecord(record, runId) {

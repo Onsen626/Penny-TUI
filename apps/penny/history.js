@@ -5,13 +5,17 @@ import { join, resolve } from "node:path";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { isRunId, showRun } from "./records.mjs";
 
+export function runStore(pi, ctx) {
+	return resolve(ctx.cwd, pi.getFlag("penny-store") ?? join(homedir(), ".penny", "runs"));
+}
+
 export default function history(pi) {
 	pi.registerFlag("penny-store", { type: "string", description: "Local Penny run directory (same as CLI --store)" });
 	pi.registerCommand("penny-history", {
 		description: "Inspect saved Penny output: /penny-history [Run ID]",
 		handler: async (args, ctx) => {
 			if (ctx.mode !== "tui") throw new Error("Penny history requires the interactive terminal");
-			const store = resolve(ctx.cwd, pi.getFlag("penny-store") ?? join(homedir(), ".penny", "runs"));
+			const store = runStore(pi, ctx);
 			const id = args.trim();
 			if (id) {
 				if (!isRunId(id)) return ctx.ui.notify("Expected one Run ID from start", "error");
@@ -86,7 +90,7 @@ function recordedViews(saved) {
 }
 
 // A saved terminal sequence is evidence to display literally, never terminal input.
-function displayText(text) {
+export function displayText(text) {
 	return text.replace(/\p{Cc}/gu, (c) => (c === "\n" ? c : `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`));
 }
 
