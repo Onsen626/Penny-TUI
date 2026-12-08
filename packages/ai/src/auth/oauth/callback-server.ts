@@ -43,7 +43,12 @@ export interface OAuthCallbackServer<T> {
 }
 
 function sendPage(response: ServerResponse, status: number, html: string): void {
-	response.writeHead(status, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+	// The next login can bind the same port as soon as this page is sent.
+	response.writeHead(status, {
+		"content-type": "text/html; charset=utf-8",
+		"cache-control": "no-store",
+		connection: "close",
+	});
 	response.end(html);
 }
 

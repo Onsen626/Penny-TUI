@@ -126,3 +126,50 @@ fixed profiles. No new dependency, configuration switch, runner or change to the
 **Spec review:** checked the four issue descriptions against the commands, archived artifacts and
 terminal observations above. No open defect identified in the requested offline flow; the live/official
 acceptance items remain open. Both reviews were performed by the integrating worker.
+
+## Follow-up: local callback and repository recheck (2026-12-08)
+
+Base: `99a5381f9`. Node 24.13.1 on macOS arm64. Before the fix, this existing test failed on three
+consecutive runs, at the second fetch; the first page, spare connection shutdown and second port
+binding had already passed:
+
+```sh
+(cd packages/ai && node ../../node_modules/vitest/dist/cli.js --run test/oauth-callback-server.test.ts -t "closes a browser")
+```
+
+A temporary Node diagnostic recorded socket identities and the response's keep-alive status, without
+logging headers, URLs or credentials. Before: request 1 used socket 1, the 200 response advertised
+keep-alive, and request 2 reused socket 1 and failed with `fetch failed`. After sending
+`Connection: close` on callback pages: requests used sockets 1 and 2 respectively and both received 200.
+The existing 13-test callback suite then passed 20 consecutive times (260 test executions).
+The file-search tests used the existing `fd 10.4.2`. The Rust installer was downloaded from
+`static.rust-lang.org`, checked against its published SHA-256 and run in the user account with
+`--no-modify-path`. The installed Cargo and Rust versions match the daemon's `1.96.0` pin;
+`rustfmt` and `clippy` are installed. Building the daemon with `cargo build --locked` passed.
+
+From the repository root, repeat the repository checks with:
+
+```sh
+export PATH="$HOME/.pi/agent/bin:$HOME/.cargo/bin:$PATH"
+npm run build:offline
+./test.sh
+npm run check
+```
+
+The repository test launcher uses an isolated home without provider credentials. The public model
+catalog and Rust dependency index were reachable without credentials. No official evaluation was run.
+The offline Penny regression also passed 37/37. Full logs and exit codes are in
+`.artifacts/repository-recheck/`: `full.log`, `full.exit`, `check.log`, `check.exit`,
+`red-trace.log` and `green-trace.log`.
+
+**Result:** offline build, full repository tests, and repository checks all exited 0. No unexpected
+failures. Summing the runner summaries gives 26,532 passes, 1,063 skips and 9 expected failures
+(pi-schema). These are executions: Durable runs its suite twice with different retention settings.
+The repository uses a dot reporter for TUI; repeating the same TUI suite with the same tool PATH and
+the count reporter supplied 1,191 passes and 1 skip for that part of the total. No test or skip
+condition was changed. The skipped and expected-failure cases are not counted as passes.
+
+**Self-review:** compared the change to the repository's connection-closing responses and the existing
+login tests. Only the callback page's connection policy changed. State checks, accepted HTTP method
+and path, duplicate rejection, token completion, shutdown and assertions are unchanged. No remaining
+blocker for this repository recheck. Live expert sessions, official scoring and costs remain unverified.
