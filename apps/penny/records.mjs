@@ -2,9 +2,16 @@
 import { isUtf8 } from "node:buffer";
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const runIdPattern = /^run-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export function localPath(value) {
+	if (!value || /^[a-z][a-z0-9+.-]*:\/\//i.test(value) || /^[\\/]{2}/.test(value)) {
+		throw new Error("Expected a local filesystem path");
+	}
+	return resolve(value);
+}
 
 export function isRunId(value) {
 	return typeof value === "string" && runIdPattern.test(value);
@@ -27,7 +34,7 @@ function digest(bytes) {
 	return createHash("sha256").update(bytes).digest("hex");
 }
 
-function readRegularFile(path) {
+export function readRegularFile(path) {
 	// Opening a FIFO for a regular blocking read would wait for another writer before we could inspect it.
 	const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
 	try {

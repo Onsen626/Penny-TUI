@@ -23,3 +23,52 @@ Replace `RUN_ID` with the `runId` printed by `start`. Both commands accept `--st
 | `io_error` | A filesystem operation failed for another reason; see `detail`. |
 
 Exit codes: `0` for a completed task or readable record (including a recorded failed task), `1` for a failed task, unavailable record or filesystem error, and `2` for invalid arguments.
+
+## Finding review and report export
+
+The review CLI reads existing local Run records. It never repeats the file read recorded by `start`.
+Use the same `--store DIR` as the original Run. Example with the included unconfirmed Finding:
+
+```sh
+node apps/penny/findings-cli.mjs submit RUN_ID --request retention-notes --file apps/penny/examples/finding.json
+node apps/penny/findings-cli.mjs revise RUN_ID FINDING_ID --request retention-review --file revised.json
+node apps/penny/findings-cli.mjs export RUN_ID > report.json
+node --test apps/penny/cli.test.mjs apps/penny/findings.test.mjs
+```
+
+Use the `findingId` printed by `submit`. For `revised.json`, copy the sample and edit the assessment.
+Each revision is a full snapshot. Repeating a command with the same Run, submitting instance, request key,
+operation and draft returns the original receipt. Reusing that key with a different operation or content
+returns `request_conflict`. A new submission with the same title and a new key remains a separate Finding.
+
+| Draft field | Value |
+| --- | --- |
+| `title`, `description`, `impact`, `location`, `assessmentSource` | Nonempty text. Describe the issue, its impact and who or what made the assessment. |
+| `severity` | `info`, `low`, `medium`, `high`, or `critical`. |
+| `proof` | `unconfirmed`, `confirmed`, or `exploited`. This records the submitter's judgment; no independent verification takes place. |
+| `evidence` | Array of tool call IDs. Copy `record.toolCallId` from `show` to reference its saved, digest-checked output. Only unconfirmed leads may use an empty array. |
+| `unresolved`, `cve`, `cwe` | Optional arrays of nonempty strings. Use `unresolved` for remaining work. |
+
+The CLI stamps receipt time, task, role and submitting instance from the selected Run and session; identity
+and time fields in the draft are rejected. The default session (`main`) uses `record.agentId`; its role follows
+the saved mode. For offline expert examples, a supervisor Run may contain `experts.json` beside `record.json`:
+
+```json
+{"runId":"RUN_ID","taskId":"TASK_ID","agentIds":["sample-local-reviewer-1"]}
+```
+
+Use the actual Run and Task IDs from `show`. Pass `--session sample-local-reviewer-1` to select this
+recorded expert instance. A session selector reads trusted local metadata; it does not authenticate a person
+or launch an expert. The #2 record has one task and one tool call. The expert roster is an offline sample
+contract for that task; records from running Single and Supervisor sessions require #4 and #5 integration.
+
+`export` writes JSON to standard output. It includes the saved task outcome, all Finding revisions
+(latest last), remaining work from the latest revision of each Finding and any failed task, and an
+evidence index. Match a revision's evidence ID to `evidenceIndex[].toolCallId`, then open `outputPath`
+for the full original text. The index identifies the original producing instance separately from the
+submitter. `recordPath` references open the saved metadata. Paths are absolute and refer to this local
+store; keep the store with the report. Missing or corrupt Run output causes export to fail.
+
+Revisions are stored in `findings.sqlite` in the Run directory using Node's built-in SQLite module.
+Some Node versions print an experimental SQLite warning to standard error. The review commands exit
+with `0` for success (including a duplicate), `1` for record or filesystem errors and `2` for invalid CLI arguments.

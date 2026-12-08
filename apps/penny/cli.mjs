@@ -1,18 +1,11 @@
 // Command-line entry point for offline run records.
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { isBudget, isMode, isRunId, showRun, startRun } from "./records.mjs";
+import { isBudget, isMode, isRunId, localPath, showRun, startRun } from "./records.mjs";
 
 const usage = `node apps/penny/cli.mjs start --file PATH [--mode single|supervisor] [--model-version LABEL] [--token-budget N] [--store DIR]
 node apps/penny/cli.mjs show RUN_ID [--store DIR]`;
-
-function localPath(value) {
-	if (!value || /^[a-z][a-z0-9+.-]*:\/\//i.test(value) || /^[\\/]{2}/.test(value)) {
-		throw new Error("Expected a local filesystem path");
-	}
-	return resolve(value);
-}
 
 function parse(argv) {
 	const [command, ...args] = argv;
