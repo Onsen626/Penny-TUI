@@ -1,0 +1,117 @@
+// Store and read the complete result of one offline UTF-8 file read.
+import { isUtf8 } from "node:buffer";
+import { createHash, randomUUID } from "node:crypto";
+import { closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const runIdPattern = /^run-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export function isRunId(value) {
+	return typeof value === "string" && runIdPattern.test(value);
+}
+
+export function isMode(value) {
+	return value === "single" || value === "supervisor";
+}
+
+export function isBudget(value) {
+	return Number.isSafeInteger(value) && value >= 0;
+}
+
+function identifiers(runId) {
+	const suffix = runId.slice(4);
+	return { runId, taskId: `task-${suffix}`, agentId: `agent-${suffix}`, toolCallId: `call-${suffix}` };
+}
+
+function digest(bytes) {
+	return createHash("sha256").update(bytes).digest("hex");
+}
+
+function readRegularFile(path) {
+	// Opening a FIFO for a regular blocking read would wait for another writer before we could inspect it.
+	const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
+	try {
+		if (!fstatSync(fd).isFile()) throw new Error("Expected a regular file");
+		return readFileSync(fd);
+	} finally {
+		closeSync(fd);
+	}
+}
+
+export function startRun(store, config) {
+	const ids = identifiers(`run-${randomUUID()}`);
+	const location = join(store, ids.runId);
+	mkdirSync(store, { recursive: true, mode: 0o700 });
+	mkdirSync(location, { mode: 0o700 });
+
+	let bytes;
+	let result;
+	try {
+		bytes = readRegularFile(config.file);
+		if (!isUtf8(bytes)) throw new Error("Expected UTF-8 text");
+		result = { status: "completed", endReason: "file_read", outputSha256: digest(bytes) };
+	} catch (error) {
+		result = { status: "failed", endReason: "input_read_failed", detail: error.message };
+	}
+	if (result.status === "completed") writeFileSync(join(location, "output.txt"), bytes, { mode: 0o600 });
+	const record = { ...ids, config, result };
+	writeFileSync(join(location, "record.json"), JSON.stringify(record, null, 2), { mode: 0o600 });
+	return { runId: ids.runId, status: result.status, endReason: result.endReason, location };
+}
+
+function validRecord(record, runId) {
+	// The JSON on disk is editable: check its fields and their relationship to the requested run.
+	const ids = identifiers(runId);
+	const config = record?.config;
+	const result = record?.result;
+	return (
+		Object.entries(ids).every(([key, value]) => record?.[key] === value) &&
+		typeof config?.file === "string" &&
+		config.file.length > 0 &&
+		isMode(config.mode) &&
+		typeof config.modelVersion === "string" &&
+		config.modelVersion.trim().length > 0 &&
+		isBudget(config.tokenBudget) &&
+		((result?.status === "completed" &&
+			result.endReason === "file_read" &&
+			typeof result.outputSha256 === "string" &&
+			/^[a-f0-9]{64}$/.test(result.outputSha256)) ||
+			(result?.status === "failed" && result.endReason === "input_read_failed" && typeof result.detail === "string"))
+	);
+}
+
+export function showRun(store, runId) {
+	const location = join(store, runId);
+	const directory = statSync(location, { throwIfNoEntry: false });
+	if (!directory) return { state: "not_generated", location };
+	if (!directory.isDirectory()) return { state: "corrupt", location };
+
+	const recordPath = join(location, "record.json");
+	let bytes;
+	try {
+		bytes = readRegularFile(recordPath);
+	} catch (error) {
+		if (error.code === "ENOENT") return { state: "missing", location: recordPath };
+		throw error;
+	}
+	let record;
+	try {
+		record = JSON.parse(bytes.toString("utf8"));
+	} catch (error) {
+		if (error instanceof SyntaxError) return { state: "corrupt", location: recordPath };
+		throw error;
+	}
+	if (!isUtf8(bytes) || !validRecord(record, runId)) return { state: "corrupt", location: recordPath };
+	if (record.result.status === "failed") return { state: "available", record, output: { state: "not_generated" } };
+
+	const outputPath = join(location, "output.txt");
+	try {
+		bytes = readRegularFile(outputPath);
+	} catch (error) {
+		if (error.code === "ENOENT") return { state: "missing", location: outputPath, record };
+		throw error;
+	}
+	if (digest(bytes) !== record.result.outputSha256 || !isUtf8(bytes))
+		return { state: "corrupt", location: outputPath, record };
+	return { state: "available", record, output: { state: "available", text: bytes.toString("utf8") } };
+}
