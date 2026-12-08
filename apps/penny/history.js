@@ -1,0 +1,135 @@
+// Read-only browser for the local records created by the Penny CLI.
+import { readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { isRunId, showRun } from "./records.mjs";
+
+export default function history(pi) {
+	pi.registerFlag("penny-store", { type: "string", description: "Local Penny run directory (same as CLI --store)" });
+	pi.registerCommand("penny-history", {
+		description: "Inspect saved Penny output: /penny-history [Run ID]",
+		handler: async (args, ctx) => {
+			if (ctx.mode !== "tui") throw new Error("Penny history requires the interactive terminal");
+			const store = resolve(ctx.cwd, pi.getFlag("penny-store") ?? join(homedir(), ".penny", "runs"));
+			const id = args.trim();
+			if (id) {
+				if (!isRunId(id)) return ctx.ui.notify("Expected one Run ID from start", "error");
+				await inspectRun(store, id, ctx.ui);
+				return;
+			}
+			let ids;
+			try {
+				ids = readdirSync(store).filter(isRunId).sort();
+			} catch (error) {
+				if (error.code !== "ENOENT") return ctx.ui.notify(`io_error: ${displayText(error.message)}`, "error");
+				ids = [];
+			}
+			if (!ids.length) return ctx.ui.notify("No saved Penny runs in this directory", "info");
+			for (;;) {
+				const runId = await ctx.ui.select("Saved Penny runs", ids);
+				if (!runId) return;
+				await inspectRun(store, runId, ctx.ui);
+			}
+		},
+	});
+}
+
+async function inspectRun(store, runId, ui) {
+	let saved;
+	try {
+		saved = showRun(store, runId);
+	} catch (error) {
+		ui.notify(`io_error: ${displayText(error.message)}`, "error");
+		return;
+	}
+	const { record } = saved;
+	if (!record) {
+		ui.notify(`${saved.state}: ${displayText(saved.location)}`, "warning");
+		return;
+	}
+	const outcome = `${record.result.status} / ${record.result.endReason}`;
+	while (await ui.select(`Tasks in ${runId} · ${outcome}`, [record.taskId])) {
+		// #2 records one offline reader and no Pi session identifier.
+		while (await ui.select(`Recorded agents for ${record.taskId}`, [`Offline reader: ${record.agentId}`])) {
+			const state = saved.state === "available" ? saved.output.state : saved.state;
+			const body = state === "available" ? saved.output.text : (record.result.detail ?? saved.location);
+			const text = [
+				runId,
+				record.taskId,
+				record.agentId,
+				record.toolCallId,
+				outcome,
+				`Output: ${state}`,
+				"",
+				body,
+			].join("\n");
+			await showText(ui, displayText(text));
+		}
+	}
+}
+
+// A saved terminal sequence is evidence to display literally, never terminal input.
+function displayText(text) {
+	return text.replace(/\p{Cc}/gu, (c) => (c === "\n" ? c : `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`));
+}
+
+// Preserve indentation and trailing spaces across soft wraps, including lines made entirely of spaces.
+function wrapEvidence(text, width) {
+	const rows = [];
+	const graphemes = new Intl.Segmenter();
+	for (const line of text.split("\n")) {
+		let start = 0;
+		if (visibleWidth(line) > width) {
+			let cells = 0;
+			for (const { index, segment } of graphemes.segment(line)) {
+				const size = visibleWidth(segment);
+				if (cells + size > width && index > start) {
+					rows.push(line.slice(start, index));
+					start = index;
+					cells = 0;
+				}
+				cells += size;
+			}
+		}
+		rows.push(line.slice(start));
+	}
+	return rows;
+}
+
+async function showText(ui, text) {
+	await ui.custom(
+		(tui, _theme, kb, done) => {
+			let lastWidth;
+			let lines = [];
+			let top = 0;
+			let height = 1;
+			const hint = ["pageUp", "pageDown", "cancel"].map((action) => kb.getKeys(`tui.select.${action}`)[0]).join("/");
+			return {
+				invalidate() {
+					lastWidth = undefined;
+				},
+				render(width) {
+					if (width !== lastWidth) {
+						lines = wrapEvidence(text, width);
+						lastWidth = width;
+					}
+					height = Math.max(1, tui.terminal.rows - 3);
+					top = Math.max(0, Math.min(top, lines.length - height));
+					const end = Math.min(lines.length, top + height);
+					return [...lines.slice(top, end), truncateToWidth(`Rows ${top + 1}-${end}/${lines.length} · ${hint}`, width)];
+				},
+				handleInput(data) {
+					if (kb.matches(data, "tui.select.cancel")) return done();
+					if (kb.matches(data, "tui.select.pageDown")) top += height;
+					else if (kb.matches(data, "tui.select.pageUp")) top -= height;
+					else if (kb.matches(data, "tui.select.down")) top++;
+					else if (kb.matches(data, "tui.select.up")) top--;
+					else return;
+					tui.requestRender();
+				},
+			};
+		},
+		{ overlay: true, overlayOptions: { width: "100%" } },
+	);
+}

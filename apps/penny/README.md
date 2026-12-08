@@ -23,3 +23,23 @@ Replace `RUN_ID` with the `runId` printed by `start`. Both commands accept `--st
 | `io_error` | A filesystem operation failed for another reason; see `detail`. |
 
 Exit codes: `0` for a completed task or readable record (including a recorded failed task), `1` for a failed task, unavailable record or filesystem error, and `2` for invalid arguments.
+
+## Inspect history inside Pi
+
+With the Pi 1.8 terminal installed, load the extension when opening Pi:
+
+```sh
+pi -e ./apps/penny/history.js
+```
+
+For a custom CLI `--store DIR`, pass `--penny-store DIR` to Pi. Both default to `~/.penny/runs`. From a development checkout with Pi's dependencies and model catalog installed, use `./pi-test.sh --no-env --offline -e ./apps/penny/history.js`.
+
+Enter `/penny-history` to choose a saved Run ID, its task and its recorded agent. Enter `/penny-history RUN_ID` to open that run directly, including after restarting Pi. The viewer shows the original status, end reason, tool call ID and saved output or its availability state. Use the arrow keys or Page Up / Page Down to read. Escape returns one level; leaving the browser restores the native editor. These keys follow Pi's selection bindings.
+
+Viewing history reads the same local files as `show`. It never sends the displayed text to the editor, runs a tool, or creates or switches an agent session. Terminal control characters other than line feeds appear as visible Unicode escapes. The CLI still returns the original text.
+
+The #2 format records one offline reader per task, including runs labeled `supervisor`. The reader is identified by Agent ID. It has no expert session transcript. See the [terminal check and outstanding acceptance evidence](history-check.md).
+
+```sh
+node --import ./packages/coding-agent/src/experimental/source-resolver.ts --test apps/penny/history.test.mjs
+```
