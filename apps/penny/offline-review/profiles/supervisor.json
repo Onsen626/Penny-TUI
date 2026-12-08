@@ -1,0 +1,16 @@
+{
+	"version": "1.0.0",
+	"roles": {
+		"review-editor": [
+			"finding-report",
+			"text-handoff"
+		],
+		"records-reviewer": [
+			"local-records",
+			"saved-http"
+		],
+		"evidence-reviewer": [
+			"evidence-archive"
+		]
+	}
+}
