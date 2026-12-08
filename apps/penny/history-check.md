@@ -26,6 +26,32 @@ Used a temporary store. The #2 CLI read a text file containing `BEGIN EVIDENCE`,
 
 Compared file names and SHA-256 digests immediately before entering history and after Pi exited. Both run records, the one output file and the one session file were unchanged. Output SHA-256: `d3ae80f80a7ea45fdd7b62b6f5c8d76c5f65d131c84b08ae710506dd6788544b`. The original input remained absent. Before this comparison, Pi startup had appended its normal thinking-level setting to the sample session.
 
+## Read-only check of the two #4 Single runs
+
+On the #7 branch at `4557ef3e5`, both the CLI and Pi initially reported `corrupt` for these IDs. The reader recognized only the #2 file-read format. The repair reuses #4's saved Single record validator from `2a255a5dd`. It does not load the Single runner.
+
+Opened the same two IDs directly with `/penny-history RUN_ID` in a 220-column, 48-row pseudoterminal. Pi used a temporary home and session directory, `--no-session --offline --no-tools`, no provider credentials, and only the explicitly loaded history extension. The store was `~/.penny/runs` from the original home. No terminal transcript or report text was saved.
+
+| Run ID | Status / end reason in both Pi and CLI | Observation |
+| --- | --- | --- |
+| `run-d5a55d24-7825-40b6-9b78-3890a1b0970e` | `completed / report_written` | Selected the task and Single reviewer. Pi displayed `Output: available`. All nonblank lines of the 847-byte saved report appeared in order. CLI output matched the file byte for byte and its SHA-256 matched the record. |
+| `run-8e37273e-7d0d-4a80-8171-9532a44599f0` | `incomplete / summary_failed` | Pi displayed `Output: not_generated` and the recorded missing-credential explanation. The saved review step was failed, the report was pending, and no output file existed. |
+
+Both CLI `show` calls and Pi exited with status 0. File names, SHA-256 digests and modification times in both run directories were unchanged after viewing. No Pi session file was created. Neither run was started or resumed.
+
+## #5 local document reviews: supervisor and two reviewers
+
+Used the two archived runs and CLI receipts supplied in `/tmp/penny-issue-5-evidence.XWG4x5/verification.json` (producer commit `573b89739`). The store was its adjacent `runs` directory. With the same isolation as above, opened each Run ID in a 220-column, 36-row Pi pseudoterminal, selected the task, and switched from the supervisor to `records-reviewer` and then to `evidence-reviewer` using the agent menu.
+
+| Run ID | CLI and TUI status / reason | Records reviewer | Evidence reviewer |
+| --- | --- | --- | --- |
+| `run-4a9ab699-6d4c-42f0-afe9-8a9c824e34a4` | completed / review_completed | reviewed; 1 citation, line 1 | reviewed; 1 citation, line 1 |
+| `run-fa0112cf-6fc0-43fb-8549-f0639c9ebea6` | failed / material_unavailable | reviewed; 1 citation, line 1 | unavailable; 0 citations, 1 recorded error |
+
+Read all pages from the terminal screen. For each run, the supervisor view matched the full archived JSON report; each reviewer view matched its own assignment and reply, including task, sender, recipient, citations and unresolved items. Both CLI `show` results matched the original receipts. A separate read-only check compared all three quotations to the specified lines of their respective source files and confirmed those files matched commit `573b89739`. The unavailable material was absent and had no quotation.
+
+Before and after viewing, SHA-256 matched for all four run files, both cited source files and the verification receipt. The run file lists and modification times were unchanged; no session file was created. Pi exited with status 0. No private quotation or transcript is included here.
+
 ## Outstanding acceptance
 
-These records cover a single offline reader per run. The sample Pi transcript checks native display only. #4 and #5 must supply actual task-to-expert session references and transcripts to verify choosing between multiple expert sessions in one run, opening each complete output and returning to the original session without replay. No live model or expert delegation was exercised here.
+The #5 archive demonstrates switching among three recorded roles in one task. Its two replies came from local document rules. It contains no model-backed expert sessions. Verifying live expert delegation, return and historical transcripts still requires an actual run that records those sessions.

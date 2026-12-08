@@ -38,7 +38,9 @@ Enter `/penny-history` to choose a saved Run ID, its task and its recorded agent
 
 Viewing history reads the same local files as `show`. It never sends the displayed text to the editor, runs a tool, or creates or switches an agent session. Terminal control characters other than line feeds appear as visible Unicode escapes. The CLI still returns the original text.
 
-The #2 format records one offline reader per task, including runs labeled `supervisor`. The reader is identified by Agent ID. It has no expert session transcript. See the [terminal check and outstanding acceptance evidence](history-check.md).
+The #2 format records one offline reader per task, including runs labeled `supervisor`. Saved #4 Single reviews appear as `Single reviewer`: a completed review shows its report; an incomplete review shows the end reason and any saved summary error. Neither format contains multiple expert sessions. See the [terminal check and outstanding acceptance evidence](history-check.md).
+
+For a saved #5 local document review, choose the supervisor to read the entire archived report, or select a reviewer to read just that assignment and reply. The reply includes citations with their saved line numbers and quotations. If a material was unavailable, the supervisor report and both replies remain readable. Opening these views does not access the original documents.
 
 ```sh
 node --import ./packages/coding-agent/src/experimental/source-resolver.ts --test apps/penny/history.test.mjs

@@ -49,24 +49,40 @@ async function inspectRun(store, runId, ui) {
 		return;
 	}
 	const outcome = `${record.result.status} / ${record.result.endReason}`;
+	const state = saved.state === "available" ? saved.output.state : saved.state;
+	const header = [runId, record.taskId, record.toolCallId, outcome, `Output: ${state}`].join("\n");
+	const views = recordedViews(saved);
+	const labels = [...views.keys()];
 	while (await ui.select(`Tasks in ${runId} · ${outcome}`, [record.taskId])) {
-		// #2 records one offline reader and no Pi session identifier.
-		while (await ui.select(`Recorded agents for ${record.taskId}`, [`Offline reader: ${record.agentId}`])) {
-			const state = saved.state === "available" ? saved.output.state : saved.state;
-			const body = state === "available" ? saved.output.text : (record.result.detail ?? saved.location);
-			const text = [
-				runId,
-				record.taskId,
-				record.agentId,
-				record.toolCallId,
-				outcome,
-				`Output: ${state}`,
-				"",
-				body,
-			].join("\n");
-			await showText(ui, displayText(text));
+		for (;;) {
+			const selected = await ui.select(`Recorded agents for ${record.taskId}`, labels);
+			if (!selected) break;
+			const renderBody = views.get(selected);
+			await showText(ui, displayText(`${header}\n${selected}\n\n${renderBody()}`));
 		}
 	}
+}
+
+function recordedViews(saved) {
+	const { record } = saved;
+	const views = new Map();
+	if (record.config.kind === "document-review") {
+		const supervisor = `Supervisor: ${record.agentId}`;
+		if (saved.state !== "available") return views.set(supervisor, () => saved.location);
+		const report = saved.output.report;
+		views.set(supervisor, () => JSON.stringify(report, null, 2));
+		for (const handoff of report.handoffs) {
+			const { role, agentId } = handoff.assignment.reviewer;
+			views.set(displayText(`${role}: ${agentId}`), () => JSON.stringify(handoff, null, 2));
+		}
+		return views;
+	}
+	const single = record.kind === "single-review";
+	return views.set(`${single ? "Single reviewer" : "Offline reader"}: ${record.agentId}`, () => {
+		if (saved.state !== "available") return saved.location;
+		if (saved.output.state === "available") return saved.output.text;
+		return record.result.detail ?? (single ? record.plan.review.detail : undefined) ?? "";
+	});
 }
 
 // A saved terminal sequence is evidence to display literally, never terminal input.

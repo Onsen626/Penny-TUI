@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -124,4 +125,142 @@ test("direct IDs use the CLI evidence states and an empty store stays absent", a
 	writeFileSync(join(run.location, "record.json"), "{");
 	await open(run.runId, ui);
 	assert.match(notes.pop(), /^corrupt:/);
+});
+
+// #7: the #4 Single writer stores a report or a failed summary step; viewing either must not continue the plan.
+test("inspect saved Single reports and incomplete summaries", async (t) => {
+	const { file, store, open } = fixture(t);
+	const id = randomUUID();
+	const runId = `run-${id}`;
+	const dir = join(store, runId);
+	mkdirSync(dir, { recursive: true });
+	const report = "Example review\nSecond line.";
+	const sha = createHash("sha256").update(report).digest("hex");
+	const agentId = `agent-${id}`;
+	const toolCallId = `call-${id}`;
+	const record = {
+		kind: "single-review",
+		runId,
+		agentId,
+		toolCallId,
+		taskId: `task-${id}`,
+		config: { mode: "single", modelVersion: "fixture" },
+		profile: { readerVersion: "fixture", skills: [], sha256: sha },
+		plan: {
+			reads: [
+				{ file, status: "completed", attempts: [{ toolCallId, status: "completed", text: report, sha256: sha }] },
+			],
+			review: { status: "completed", summary: report },
+			report: "completed",
+		},
+		result: { status: "completed", endReason: "report_written", outputSha256: sha },
+	};
+	const metadata = join(dir, "record.json");
+	const output = join(dir, "output.txt");
+	writeFileSync(output, report);
+	for (const expected of ["available", "not_generated"]) {
+		if (expected === "not_generated") {
+			rmSync(output);
+			record.plan.review = { status: "failed", detail: "Example credential is missing" };
+			record.plan.report = "pending";
+			record.result = { status: "incomplete", endReason: "summary_failed" };
+		}
+		writeFileSync(metadata, JSON.stringify(record));
+		const saved = showRun(store, runId);
+		assert.equal(saved.state, "available");
+		assert.equal(saved.output.state, expected);
+		const selections = [record.taskId, `Single reviewer: ${agentId}`, undefined, undefined];
+		let opened = 0;
+		await open(runId, {
+			select(_title, options) {
+				const choice = selections.shift();
+				if (choice) assert.ok(options.includes(choice));
+				return choice;
+			},
+			custom(factory) {
+				const page = factory({ terminal: { rows: 50 } }, {}, getKeybindings(), () => {}).render(100);
+				assert.ok(page.includes(`${record.result.status} / ${record.result.endReason}`));
+				assert.ok(page.includes(`Output: ${expected}`));
+				assert.ok(page.join("\n").includes(expected === "available" ? report : record.plan.review.detail));
+				opened++;
+			},
+		});
+		assert.equal(opened, 1);
+	}
+	record.plan.reads[0].attempts[0].text = "Different text";
+	writeFileSync(metadata, JSON.stringify(record));
+	assert.equal(showRun(store, runId).state, "corrupt");
+});
+
+// #7 / #5: a failed review can still have a complete saved supervisor report and two separate replies.
+test("select the supervisor and both document reviewers without opening the original materials", async (t) => {
+	const { store, open } = fixture(t);
+	const id = randomUUID();
+	const runId = `run-${id}`,
+		taskId = `task-${id}`,
+		agentId = `agent-${id}`,
+		toolCallId = `call-${id}`;
+	const dir = join(store, runId);
+	mkdirSync(dir, { recursive: true });
+	const files = ["first.txt", "absent.txt"];
+	const handoffs = ["records-reviewer", "evidence-reviewer"].map((role, i) => {
+		const reviewer = { role, agentId: `agent-${randomUUID()}` };
+		return {
+			assignment: { sequence: i + 1, taskId, supervisorId: agentId, file: files[i], reviewer },
+			reply: {
+				taskId,
+				from: reviewer.agentId,
+				to: agentId,
+				status: i ? "unavailable" : "reviewed",
+				citations: i ? [] : [{ line: 3, quote: "Saved line." }],
+				unresolved: i ? [{ detail: "No source." }] : [],
+			},
+		};
+	});
+	const report = {
+		taskId,
+		toolCallId,
+		supervisor: { role: "review-editor", agentId },
+		handoffs,
+		summary: { reviewed: 1, unavailable: 1 },
+	};
+	const record = {
+		runId,
+		taskId,
+		agentId,
+		toolCallId,
+		config: { kind: "document-review", mode: "supervisor", modelVersion: "offline-no-model", tokenBudget: 0, files },
+		result: { status: "failed", endReason: "material_unavailable" },
+	};
+	function save() {
+		const output = JSON.stringify(report, null, 2);
+		record.result.outputSha256 = createHash("sha256").update(output).digest("hex");
+		writeFileSync(join(dir, "output.txt"), output);
+		writeFileSync(join(dir, "record.json"), JSON.stringify(record));
+	}
+	save();
+	const labels = [
+		`Supervisor: ${agentId}`,
+		...handoffs.map(({ assignment: { reviewer } }) => `${reviewer.role}: ${reviewer.agentId}`),
+	];
+	const choices = [taskId, ...labels, undefined, undefined];
+	const views = [];
+	await open(runId, {
+		select(_title, options) {
+			assert.ok(choices.length);
+			if (options[0] !== taskId) assert.deepEqual(options, labels);
+			return choices.shift();
+		},
+		custom(factory) {
+			const rows = factory({ terminal: { rows: 200 } }, {}, getKeybindings(), () => {}).render(160);
+			assert.ok(rows.includes("failed / material_unavailable"));
+			assert.ok(rows.includes("Output: available"));
+			views.push(JSON.parse(rows.slice(rows.indexOf("") + 1, -1).join("\n")));
+		},
+	});
+	assert.deepEqual(views, [report, ...handoffs]);
+	assert.deepEqual(choices, []);
+	handoffs[0].reply.from = handoffs[1].assignment.reviewer.agentId;
+	save();
+	assert.equal(showRun(store, runId).state, "corrupt");
 });
