@@ -1,8 +1,8 @@
 {
   "equivalent": true,
   "catalog": {
-    "tools": 46,
-    "skills": 17,
+    "tools": 51,
+    "skills": 16,
     "unsupported": [
       {
         "name": "clair",
@@ -76,7 +76,7 @@
       "mode": "single",
       "path": "profiles/single.json",
       "version": "1.0.0",
-      "sha256": "cd25370a1817bf8ef259360981ed1d1c21e64501bd7fb415ae4841b7872b92a2",
+      "sha256": "3683e6d92af7ad840099f25fd576d9017f030f9a88b170f5e85dc0c35c692115",
       "prompt": {
         "path": "prompts/single.md",
         "sha256": "90c50454aab5fb2235566c597fc2f1f5fc02860eda5691cec142da6da493f052"
@@ -90,6 +90,7 @@
             "arjun",
             "arp-scan",
             "bloodhound",
+            "curl",
             "dalfox",
             "dirsearch",
             "dnsenum",
@@ -100,11 +101,13 @@
             "fierce",
             "gau",
             "graphql-scanner",
+            "hashcat",
             "hashpump",
             "http-framework-test",
             "hydra",
             "impacket",
             "jaeles",
+            "john",
             "jwt-analyzer",
             "katana",
             "linpeas",
@@ -122,9 +125,11 @@
             "rustscan",
             "smbmap",
             "sqlmap",
+            "strings",
             "subfinder",
             "wafw00f",
             "waybackurls",
+            "wget",
             "wpscan",
             "x8",
             "xsser"
@@ -156,6 +161,11 @@
           "name": "bloodhound",
           "path": "tools/bloodhound.yaml",
           "sha256": "5e1b6faa708e395e4bb6c01e7fc0e3d65dbe17ec4096150225f28671e365c832"
+        },
+        {
+          "name": "curl",
+          "path": "tools/curl.yaml",
+          "sha256": "6e89e40373ef30aa0694ccf4d23422ab2f92000e45e0dd260efb532c74b0f6e6"
         },
         {
           "name": "dalfox",
@@ -208,6 +218,11 @@
           "sha256": "681bd3cbd96d5ad092fe2ab9b0e676b6db42bafff32daf2a79c407151c323d25"
         },
         {
+          "name": "hashcat",
+          "path": "tools/hashcat.yaml",
+          "sha256": "e60fa22bc1692ce5fc082b1a8f6ed2d685b4325550229fede655c2b2d3a5eff8"
+        },
+        {
           "name": "hashpump",
           "path": "tools/hashpump.yaml",
           "sha256": "338275653f4d8040bc514b68e5cc601410a9dadef3104098c1e6827e276344a3"
@@ -231,6 +246,11 @@
           "name": "jaeles",
           "path": "tools/jaeles.yaml",
           "sha256": "089c06c432efda33b78cebbe00b6137832095716bee8adb4064c2627705054d5"
+        },
+        {
+          "name": "john",
+          "path": "tools/john.yaml",
+          "sha256": "0739e0721875ec5f2a60c7a7a2805f30c0a52f7f639feace93967eacd777a367"
         },
         {
           "name": "jwt-analyzer",
@@ -318,6 +338,11 @@
           "sha256": "22cf1bc07c96cf7cc8741478e2bf48aa061cac84320eea56a05bd82fd39550e1"
         },
         {
+          "name": "strings",
+          "path": "tools/strings.yaml",
+          "sha256": "254529ed72791230cb6fc7e3e661a9a5da89cf1633a97df528719e60ea0af833"
+        },
+        {
           "name": "subfinder",
           "path": "tools/subfinder.yaml",
           "sha256": "93445d505df410e3bca858b68646658aad145e94a348117baaf48f1c2213572c"
@@ -331,6 +356,11 @@
           "name": "waybackurls",
           "path": "tools/waybackurls.yaml",
           "sha256": "119c90a0736ae9cb7a950aeb03ac5fdd790a910ef9058c6456f4cdd6457f7893"
+        },
+        {
+          "name": "wget",
+          "path": "tools/wget.yaml",
+          "sha256": "ca96a1820da76f6c3bf64e330b1097f1727ce5bf50b422e50b40abf0f8af2ecf"
         },
         {
           "name": "wpscan",
@@ -382,14 +412,6 @@
           "sha256": "498f0d83fcbf90271c5f6c939bb06c9c1619f33e6345ecdbaa74bcb0170a7f7d"
         },
         {
-          "name": "cloud-attack-methods",
-          "path": "skills/cloud-attack-methods/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "3357ca78a094583deb614fd98d92f0991ab391055b6490cf4d97fa19b174865f"
-        },
-        {
           "name": "component-vuln-intel",
           "path": "skills/component-vuln-intel/SKILL.md",
           "files": [
@@ -403,7 +425,7 @@
           "files": [
             "SKILL.md"
           ],
-          "sha256": "9f1e890718ec6e53c6b45fc99322096b781827a04c76a9ed3010a19efa4f924e"
+          "sha256": "92a87b48e8fbccb41422983be76cb4662c6614703b9d1b2aac13f772df64b180"
         },
         {
           "name": "pentest-output-standards",
@@ -491,7 +513,7 @@
       "mode": "supervisor",
       "path": "profiles/supervisor.json",
       "version": "1.0.0",
-      "sha256": "24dd2641399d6f42384cac65e57727b2b67ef0b822227e2807041b12874acddb",
+      "sha256": "2f8cebacfc5102debcb7858b0b5b65c42494b58889640e8d04e4d64350143ef8",
       "prompt": null,
       "roles": [
         {
@@ -502,6 +524,7 @@
             "arjun",
             "arp-scan",
             "bloodhound",
+            "curl",
             "dalfox",
             "dirsearch",
             "dnsenum",
@@ -512,11 +535,13 @@
             "fierce",
             "gau",
             "graphql-scanner",
+            "hashcat",
             "hashpump",
             "http-framework-test",
             "hydra",
             "impacket",
             "jaeles",
+            "john",
             "jwt-analyzer",
             "katana",
             "linpeas",
@@ -534,9 +559,11 @@
             "rustscan",
             "smbmap",
             "sqlmap",
+            "strings",
             "subfinder",
             "wafw00f",
             "waybackurls",
+            "wget",
             "wpscan",
             "x8",
             "xsser"
@@ -550,6 +577,7 @@
             "arjun",
             "arp-scan",
             "bloodhound",
+            "curl",
             "dalfox",
             "dirsearch",
             "dnsenum",
@@ -560,11 +588,13 @@
             "fierce",
             "gau",
             "graphql-scanner",
+            "hashcat",
             "hashpump",
             "http-framework-test",
             "hydra",
             "impacket",
             "jaeles",
+            "john",
             "jwt-analyzer",
             "katana",
             "linpeas",
@@ -582,9 +612,11 @@
             "rustscan",
             "smbmap",
             "sqlmap",
+            "strings",
             "subfinder",
             "wafw00f",
             "waybackurls",
+            "wget",
             "wpscan",
             "x8",
             "xsser"
@@ -598,6 +630,7 @@
             "arjun",
             "arp-scan",
             "bloodhound",
+            "curl",
             "dalfox",
             "dirsearch",
             "dnsenum",
@@ -608,11 +641,13 @@
             "fierce",
             "gau",
             "graphql-scanner",
+            "hashcat",
             "hashpump",
             "http-framework-test",
             "hydra",
             "impacket",
             "jaeles",
+            "john",
             "jwt-analyzer",
             "katana",
             "linpeas",
@@ -630,9 +665,11 @@
             "rustscan",
             "smbmap",
             "sqlmap",
+            "strings",
             "subfinder",
             "wafw00f",
             "waybackurls",
+            "wget",
             "wpscan",
             "x8",
             "xsser"
@@ -664,6 +701,11 @@
           "name": "bloodhound",
           "path": "tools/bloodhound.yaml",
           "sha256": "5e1b6faa708e395e4bb6c01e7fc0e3d65dbe17ec4096150225f28671e365c832"
+        },
+        {
+          "name": "curl",
+          "path": "tools/curl.yaml",
+          "sha256": "6e89e40373ef30aa0694ccf4d23422ab2f92000e45e0dd260efb532c74b0f6e6"
         },
         {
           "name": "dalfox",
@@ -716,6 +758,11 @@
           "sha256": "681bd3cbd96d5ad092fe2ab9b0e676b6db42bafff32daf2a79c407151c323d25"
         },
         {
+          "name": "hashcat",
+          "path": "tools/hashcat.yaml",
+          "sha256": "e60fa22bc1692ce5fc082b1a8f6ed2d685b4325550229fede655c2b2d3a5eff8"
+        },
+        {
           "name": "hashpump",
           "path": "tools/hashpump.yaml",
           "sha256": "338275653f4d8040bc514b68e5cc601410a9dadef3104098c1e6827e276344a3"
@@ -739,6 +786,11 @@
           "name": "jaeles",
           "path": "tools/jaeles.yaml",
           "sha256": "089c06c432efda33b78cebbe00b6137832095716bee8adb4064c2627705054d5"
+        },
+        {
+          "name": "john",
+          "path": "tools/john.yaml",
+          "sha256": "0739e0721875ec5f2a60c7a7a2805f30c0a52f7f639feace93967eacd777a367"
         },
         {
           "name": "jwt-analyzer",
@@ -826,6 +878,11 @@
           "sha256": "22cf1bc07c96cf7cc8741478e2bf48aa061cac84320eea56a05bd82fd39550e1"
         },
         {
+          "name": "strings",
+          "path": "tools/strings.yaml",
+          "sha256": "254529ed72791230cb6fc7e3e661a9a5da89cf1633a97df528719e60ea0af833"
+        },
+        {
           "name": "subfinder",
           "path": "tools/subfinder.yaml",
           "sha256": "93445d505df410e3bca858b68646658aad145e94a348117baaf48f1c2213572c"
@@ -839,6 +896,11 @@
           "name": "waybackurls",
           "path": "tools/waybackurls.yaml",
           "sha256": "119c90a0736ae9cb7a950aeb03ac5fdd790a910ef9058c6456f4cdd6457f7893"
+        },
+        {
+          "name": "wget",
+          "path": "tools/wget.yaml",
+          "sha256": "ca96a1820da76f6c3bf64e330b1097f1727ce5bf50b422e50b40abf0f8af2ecf"
         },
         {
           "name": "wpscan",
@@ -890,14 +952,6 @@
           "sha256": "498f0d83fcbf90271c5f6c939bb06c9c1619f33e6345ecdbaa74bcb0170a7f7d"
         },
         {
-          "name": "cloud-attack-methods",
-          "path": "skills/cloud-attack-methods/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "3357ca78a094583deb614fd98d92f0991ab391055b6490cf4d97fa19b174865f"
-        },
-        {
           "name": "component-vuln-intel",
           "path": "skills/component-vuln-intel/SKILL.md",
           "files": [
@@ -911,7 +965,7 @@
           "files": [
             "SKILL.md"
           ],
-          "sha256": "9f1e890718ec6e53c6b45fc99322096b781827a04c76a9ed3010a19efa4f924e"
+          "sha256": "92a87b48e8fbccb41422983be76cb4662c6614703b9d1b2aac13f772df64b180"
         },
         {
           "name": "pentest-output-standards",

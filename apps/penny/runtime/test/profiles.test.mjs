@@ -14,7 +14,7 @@ test("Single and Supervisor expose the same real tool set", async () => {
 	const supervisor = await loadProfile("supervisor", catalog);
 	assert.equal(single.roles.length, 1);
 	assert.equal(supervisor.roles.length, 3);
-	assert.equal(single.roles[0].tools.length, 43);
+	assert.equal(single.roles[0].tools.length, 48);
 	assert.equal(single.roles[0].tools.includes("exec"), false);
 	for (const role of supervisor.roles) assert.deepEqual(role.tools, single.roles[0].tools);
 	for (const profile of [single, supervisor]) {

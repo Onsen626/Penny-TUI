@@ -12,9 +12,12 @@ const root = join(import.meta.dirname, "..");
 const catalog = await loadCatalog(root);
 const profile = await loadProfile("single", catalog, root);
 
-// `ffuf` needs a readable wordlist; the suite writes its own so it never depends on a leftover.
+// `ffuf` needs a readable wordlist and the cracking tools need a hash file; the suite writes its
+// own so it never depends on a leftover.
 const wordlist = join(tmpdir(), "penny-e2e-words.txt");
+const hashes = join(tmpdir(), "penny-e2e-hashes.txt");
 await writeFile(wordlist, "admin\nlogin\n");
+await writeFile(hashes, "5f4dcc3b5aa765d61d8327deb882cf99\n");
 
 // A plausible first call per tool. Arguments are not secrets, and the commands may fail: the
 // point is that each one starts.
@@ -64,6 +67,11 @@ const sample = {
 	waybackurls: { domain: "example.com" },
 	wpscan: { url: "http://127.0.0.1/" },
 	x8: { url: "http://127.0.0.1/" },
+	hashcat: { hash_file: hashes, hash_type: "1000" },
+	john: { hash_file: hashes },
+	strings: { file_path: "/bin/ls" },
+	curl: { url: "http://127.0.0.1/", max_time: 2 },
+	wget: { url: "http://127.0.0.1/" },
 	xsser: { url: "http://127.0.0.1/" },
 };
 

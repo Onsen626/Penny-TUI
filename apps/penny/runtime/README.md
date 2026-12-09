@@ -6,12 +6,12 @@
 
 | 环节 | CyberStrike | 本目录 |
 |---|---|---|
-| 工具定义 | `tools/*.yaml`（90 份） | 导入 59 份（删去二进制/逆向与云/容器），[catalog.mjs](catalog.mjs) 读取并校验 |
+| 工具定义 | `tools/*.yaml`（90 份） | 导入 64 份（删去二进制/逆向与云/容器，保留 Skill 依赖的 hashcat/john/strings，另加 curl/wget），[catalog.mjs](catalog.mjs) 读取并校验 |
 | 工具执行 | Go 宿主按 YAML 参数拼命令行并 spawn（`internal/security/executor.go`） | [argv.mjs](argv.mjs) 拼 argv，[execute.mjs](execute.mjs) 执行、限时、截断 |
 | 工具注册 | Pi worker 用 `customTools` 注册，`tool_call` 交给宿主 | [session.mjs](session.mjs) 由目录批量生成 `customTools`，[gateway.mjs](gateway.mjs) 是与宿主同形的调用边界 |
 | 工具检索 | `multi_agent.runtime.tool_search_enable` + `tool_search_always_visible_tools`，其余工具按需检索 | Pi 内置的 `createToolSearchExtension()`，工具一律 `exposure: "deferred"`，仅 `tool_search` 与 `skill` 直接声明 |
 | Skill 交付 | `loadSkills` + 系统提示只放名称/描述，模型按需读取 | 同：`formatSkillsForPrompt(..., "indirect")` + `skill` 工具 |
-| Skill 范围 | 23 份 | 17 份（删去钓鱼、无线、区块链、移动逆向、项目黑板、示例包） |
+| Skill 范围 | 23 份 | 16 份（删去钓鱼、无线、区块链、移动逆向、项目黑板、示例包、云） |
 | 角色 | `roles/*.yaml`、`agents/*.md` 的 `tools` 白名单 | `profiles/*.json` 的角色 `tools` 白名单，省略即全部 |
 | 单代理系统提示 | `internal/agent/default_single_system_prompt.go`（含黑板与 Shell 两段） | `prompts/single.md`，原样复制 |
 | 常驻工具 | `tool_search_always_visible_tools` | 无常驻白名单，全部走检索 |
@@ -20,11 +20,11 @@
 
 ## 启用的范围
 
-- 上游 90 份工具定义中保留 59 份：删除了二进制/逆向（ghidra、radare2、angr、gdb、objdump、binwalk、foremost、exiftool、strings、xxd、checksec、ropgadget、ropper、one-gadget、libc-database、hashcat、john、steghide、zsteg、pwninit、pwntools）与云/容器/取证（prowler、scout-suite、cloudmapper、trivy、checkov、terrascan、kube-bench、kube-hunter、falco、volatility3）共 31 份。这些文件不在仓库里，不是禁用项。
-- 保留的 59 份中，46 份可运行：12 份 `enabled: false`（如 `gobuster`、`zap`）不注册，1 份 `command: internal:...`（`query_execution_result`）依赖宿主的结果存储，本运行时未实现。
-- `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（3 个角色）都登记 43 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
-- 上游 23 份 Skill 中保留 17 份：删除了 `initial-access-phishing`、`wireless-hardware-attack`、`blockchain-contract-attack`、`binary-mobile-reversing`、`pentest-blackboard`、`cyberstrike-pi-demo`。索引 `pentest-agent-os` 与 `pentest-verification`、`proxy-tool-bootstrap` 中指向已删 Skill 的引用已一并删除。
-- 17 份 Skill 对所有角色可见。目录整体作为 Skill 路径，Pi 在系统提示里列出名称与描述；`skill` 工具返回 `SKILL.md` 全文、目录和随包文件清单。
+- 上游 90 份工具定义中保留 62 份：删除了二进制/逆向与云/容器/取证共 31 份（ghidra、radare2、angr、gdb、objdump、binwalk、foremost、exiftool、xxd、checksec、ropgadget、ropper、one-gadget、libc-database、steghide、zsteg、pwninit、pwntools、prowler、scout-suite、cloudmapper、trivy、checkov、terrascan、kube-bench、kube-hunter、falco、volatility3）；`hashcat`、`john`、`strings` 因 Skill 仍依赖而恢复；`curl`、`wget` 是本运行时新增的两份定义（上游没有），因为多份 Skill 直接使用这两个命令而此前只能经 `exec` 调用。
+- 保留的 64 份中，51 份可运行：12 份 `enabled: false`（如 `gobuster`、`zap`）不注册，1 份 `command: internal:...`（`query_execution_result`）依赖宿主的结果存储，本运行时未实现。
+- `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（3 个角色）都登记 48 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
+- 上游 23 份 Skill 中保留 16 份：删除了 `initial-access-phishing`、`wireless-hardware-attack`、`blockchain-contract-attack`、`binary-mobile-reversing`、`pentest-blackboard`、`cyberstrike-pi-demo`、`cloud-attack-methods`（云工具已全部移除，Skill 无可执行内容）。索引 `pentest-agent-os` 与 `pentest-verification`、`proxy-tool-bootstrap` 中指向已删 Skill 的引用已一并删除。
+- 16 份 Skill 对所有角色可见。目录整体作为 Skill 路径，Pi 在系统提示里列出名称与描述；`skill` 工具返回 `SKILL.md` 全文、目录和随包文件清单。
 
 ## 系统提示
 

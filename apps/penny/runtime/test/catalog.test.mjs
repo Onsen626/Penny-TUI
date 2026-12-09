@@ -11,10 +11,11 @@ const root = join(import.meta.dirname, "..");
 
 test("every imported tool and Skill is registered with its content hash", async () => {
 	const catalog = await loadCatalog(root);
-	assert.equal(catalog.tools.size, 46);
-	assert.equal(catalog.skills.size, 17);
+	assert.equal(catalog.tools.size, 51);
+	assert.equal(catalog.skills.size, 16);
 	// Phishing, wireless, blockchain, mobile reverse engineering and the blackboard were removed.
 	for (const name of [
+		"cloud-attack-methods",
 		"initial-access-phishing",
 		"wireless-hardware-attack",
 		"blockchain-contract-attack",
@@ -40,9 +41,13 @@ test("disabled and internal tools are reported instead of registered", async () 
 	const catalog = await loadCatalog(root);
 	const unsupported = new Map(catalog.unsupported.map((entry) => [entry.name, entry.reason]));
 	assert.equal(unsupported.size, 13);
-	// Binary, reverse-engineering, cloud, container and cryptography tools were removed from the import.
-	for (const name of ["ghidra", "radare2", "angr", "gdb", "objdump", "hashcat", "john", "trivy", "falco"]) {
+	// Binary, reverse-engineering, cloud and container tools were removed from the import, except the
+	// three whose skills still need them: hashcat, john and strings.
+	for (const name of ["ghidra", "radare2", "angr", "gdb", "objdump", "trivy", "falco"]) {
 		assert.equal(catalog.tools.has(name), false, name);
+	}
+	for (const name of ["hashcat", "john", "strings", "curl", "wget"]) {
+		assert.equal(catalog.tools.has(name), true, name);
 	}
 	assert.equal(unsupported.get("gobuster"), "disabled");
 	assert.equal(unsupported.get("query_execution_result"), "internal");
