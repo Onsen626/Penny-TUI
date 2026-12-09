@@ -11,6 +11,7 @@
 | 工具注册 | Pi worker 用 `customTools` 注册，`tool_call` 交给宿主 | [session.mjs](session.mjs) 由目录批量生成 `customTools`，[gateway.mjs](gateway.mjs) 是与宿主同形的调用边界 |
 | 工具检索 | `multi_agent.runtime.tool_search_enable` + `tool_search_always_visible_tools`，其余工具按需检索 | Pi 内置的 `createToolSearchExtension()`，工具一律 `exposure: "deferred"`，仅 `tool_search` 与 `skill` 直接声明 |
 | Skill 交付 | `loadSkills` + 系统提示只放名称/描述，模型按需读取 | 同：`formatSkillsForPrompt(..., "indirect")` + `skill` 工具 |
+| Skill 范围 | 23 份 | 18 份（删去钓鱼、无线、区块链、移动逆向、项目黑板） |
 | 角色 | `roles/*.yaml`、`agents/*.md` 的 `tools` 白名单 | `profiles/*.json` 的角色 `tools` 白名单，省略即全部 |
 | 常驻工具 | `tool_search_always_visible_tools` | 无常驻白名单，全部走检索 |
 
@@ -21,7 +22,8 @@
 - 上游 90 份工具定义中保留 59 份：删除了二进制/逆向（ghidra、radare2、angr、gdb、objdump、binwalk、foremost、exiftool、strings、xxd、checksec、ropgadget、ropper、one-gadget、libc-database、hashcat、john、steghide、zsteg、pwninit、pwntools）与云/容器/取证（prowler、scout-suite、cloudmapper、trivy、checkov、terrascan、kube-bench、kube-hunter、falco、volatility3）共 31 份。这些文件不在仓库里，不是禁用项。
 - 保留的 59 份中，46 份可运行：12 份 `enabled: false`（如 `gobuster`、`zap`）不注册，1 份 `command: internal:...`（`query_execution_result`）依赖宿主的结果存储，本运行时未实现。
 - `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（3 个角色）都登记 43 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
-- 23 份 Skill 对所有角色可见。目录整体作为 Skill 路径，Pi 在系统提示里列出名称与描述；`skill` 工具返回 `SKILL.md` 全文、目录和随包文件清单。
+- 上游 23 份 Skill 中保留 18 份：删除了 `initial-access-phishing`、`wireless-hardware-attack`、`blockchain-contract-attack`、`binary-mobile-reversing`、`pentest-blackboard`。索引 `pentest-agent-os` 与 `pentest-verification`、`proxy-tool-bootstrap` 中指向这些 Skill 的引用已一并删除。
+- 18 份 Skill 对所有角色可见。目录整体作为 Skill 路径，Pi 在系统提示里列出名称与描述；`skill` 工具返回 `SKILL.md` 全文、目录和随包文件清单。
 
 ## 工具检索
 
@@ -52,3 +54,4 @@ node --test apps/penny/runtime/test/*.test.mjs
 - `exec` 直接以 `shell -c command` 运行，不支持 `workdir` 之外的宿主能力。
 - CyberStrike 有常驻声明白名单（`tool_search_always_visible_tools`）与启用阈值（`tool_search_min_tools`，默认 20）；本运行时没有这两项，工具数始终超过阈值，因此始终检索。要让某几项常驻，在 `session.mjs` 里把对应工具的 `exposure` 传 `"direct"`。
 - Skill 的 `allowed-tools`、`disable-model-invocation` 等字段按 Pi 的规则处理，不参与本运行时的权限判断。
+- 幸存的 Skill 仍提到 `upsert_project_fact`、`record_vulnerability`（8 处）。这是 CyberStrike 的黑板与漏洞管理工具，本运行时没有：模型按 Skill 指示调用会得到 `unknown or disabled tool`。等接 Finding 与黑板（#8）时补齐，或届时改写 Skill 文本。

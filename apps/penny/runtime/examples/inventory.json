@@ -2,7 +2,7 @@
   "equivalent": true,
   "catalog": {
     "tools": 46,
-    "skills": 23,
+    "skills": 18,
     "unsupported": [
       {
         "name": "clair",
@@ -370,22 +370,6 @@
           "sha256": "3e912b0d26c5ce817af9b852ec9dd95fa27ae14aeddc8dfdd058d0d313c292c3"
         },
         {
-          "name": "binary-mobile-reversing",
-          "path": "skills/binary-mobile-reversing/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "656e6073b1f54e6dd5b7456be03dc363a3eefaeeb3579cdcd6a87d3a367e4db6"
-        },
-        {
-          "name": "blockchain-contract-attack",
-          "path": "skills/blockchain-contract-attack/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "50c025b7309b3dec7385be754353d49e608d4567da3ec9c0b12a2bf3107c815b"
-        },
-        {
           "name": "capability-primitive-search",
           "path": "skills/capability-primitive-search/SKILL.md",
           "files": [
@@ -425,28 +409,12 @@
           "sha256": "8d025aeca679c6cd0c3dff1165219f4f5cf75f0351e5ba821084b4ce0627e90f"
         },
         {
-          "name": "initial-access-phishing",
-          "path": "skills/initial-access-phishing/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "e7e54739acca529a43dd25460470b522f89ec89494b56a3d7997a23afa64d169"
-        },
-        {
           "name": "pentest-agent-os",
           "path": "skills/pentest-agent-os/SKILL.md",
           "files": [
             "SKILL.md"
           ],
-          "sha256": "b727349cf4d7302a7abfa73f6efe8598832f2824b4d2c9bdc50206ba7e9c8862"
-        },
-        {
-          "name": "pentest-blackboard",
-          "path": "skills/pentest-blackboard/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "3420e5669c0821287eb0be70aabbc58e761e51762b4ce6dae370373914bc92ca"
+          "sha256": "9f1e890718ec6e53c6b45fc99322096b781827a04c76a9ed3010a19efa4f924e"
         },
         {
           "name": "pentest-output-standards",
@@ -462,7 +430,7 @@
           "files": [
             "SKILL.md"
           ],
-          "sha256": "d146dd2498ec35e81ee5d6ad43107109b51116ae99ec77516300760114df34c1"
+          "sha256": "633e5dc3333244a0c75cc3a4aa731c667d2d3de50f503074dcce744794bb28bc"
         },
         {
           "name": "post-exploitation",
@@ -478,7 +446,7 @@
           "files": [
             "SKILL.md"
           ],
-          "sha256": "bac5ba60e9b4995469d097fefcbf6bae05033d95474cc6c589b17c45bad00966"
+          "sha256": "3f7fa54f0ab041237e673554a0ff9fe81c3c1c47ef569d68408a73d514fd4d9d"
         },
         {
           "name": "redteam-opsec",
@@ -519,14 +487,6 @@
             "SKILL.md"
           ],
           "sha256": "340c0b1f581d5b611d34a89e1da80e625d34d2fbf080f159d1dff31df3ee8904"
-        },
-        {
-          "name": "wireless-hardware-attack",
-          "path": "skills/wireless-hardware-attack/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "a5e444a3fdcd83bb537c9ddf2562efcfb2d2dc0400f82c990ed8a56e75e592b7"
         },
         {
           "name": "zero-day-discovery",
@@ -932,22 +892,6 @@
           "sha256": "3e912b0d26c5ce817af9b852ec9dd95fa27ae14aeddc8dfdd058d0d313c292c3"
         },
         {
-          "name": "binary-mobile-reversing",
-          "path": "skills/binary-mobile-reversing/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "656e6073b1f54e6dd5b7456be03dc363a3eefaeeb3579cdcd6a87d3a367e4db6"
-        },
-        {
-          "name": "blockchain-contract-attack",
-          "path": "skills/blockchain-contract-attack/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "50c025b7309b3dec7385be754353d49e608d4567da3ec9c0b12a2bf3107c815b"
-        },
-        {
           "name": "capability-primitive-search",
           "path": "skills/capability-primitive-search/SKILL.md",
           "files": [
@@ -987,28 +931,12 @@
           "sha256": "8d025aeca679c6cd0c3dff1165219f4f5cf75f0351e5ba821084b4ce0627e90f"
         },
         {
-          "name": "initial-access-phishing",
-          "path": "skills/initial-access-phishing/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "e7e54739acca529a43dd25460470b522f89ec89494b56a3d7997a23afa64d169"
-        },
-        {
           "name": "pentest-agent-os",
           "path": "skills/pentest-agent-os/SKILL.md",
           "files": [
             "SKILL.md"
           ],
-          "sha256": "b727349cf4d7302a7abfa73f6efe8598832f2824b4d2c9bdc50206ba7e9c8862"
-        },
-        {
-          "name": "pentest-blackboard",
-          "path": "skills/pentest-blackboard/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "3420e5669c0821287eb0be70aabbc58e761e51762b4ce6dae370373914bc92ca"
+          "sha256": "9f1e890718ec6e53c6b45fc99322096b781827a04c76a9ed3010a19efa4f924e"
         },
         {
           "name": "pentest-output-standards",
@@ -1024,7 +952,7 @@
           "files": [
             "SKILL.md"
           ],
-          "sha256": "d146dd2498ec35e81ee5d6ad43107109b51116ae99ec77516300760114df34c1"
+          "sha256": "633e5dc3333244a0c75cc3a4aa731c667d2d3de50f503074dcce744794bb28bc"
         },
         {
           "name": "post-exploitation",
@@ -1040,7 +968,7 @@
           "files": [
             "SKILL.md"
           ],
-          "sha256": "bac5ba60e9b4995469d097fefcbf6bae05033d95474cc6c589b17c45bad00966"
+          "sha256": "3f7fa54f0ab041237e673554a0ff9fe81c3c1c47ef569d68408a73d514fd4d9d"
         },
         {
           "name": "redteam-opsec",
@@ -1081,14 +1009,6 @@
             "SKILL.md"
           ],
           "sha256": "340c0b1f581d5b611d34a89e1da80e625d34d2fbf080f159d1dff31df3ee8904"
-        },
-        {
-          "name": "wireless-hardware-attack",
-          "path": "skills/wireless-hardware-attack/SKILL.md",
-          "files": [
-            "SKILL.md"
-          ],
-          "sha256": "a5e444a3fdcd83bb537c9ddf2562efcfb2d2dc0400f82c990ed8a56e75e592b7"
         },
         {
           "name": "zero-day-discovery",

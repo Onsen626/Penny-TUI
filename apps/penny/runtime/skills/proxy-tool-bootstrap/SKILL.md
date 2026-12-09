@@ -9,7 +9,7 @@ metadata:
 ## 自找代理 + 工具自举（被拦换路，没工具自己写）
 
 ```
-🔴代理(收到拒绝/限流/超时 → 第一反应不是重试,是换路。不换路=放弃=违反黑板触发器2（见 `pentest-blackboard`）):
+🔴代理(收到拒绝/限流/超时 → 第一反应不是重试,是换路。不换路=放弃):
   执行序列(按顺序,前一步失败才下一步):
   ①探目标地区: terminal: curl -s "http://ip-api.com/json/{目标IP}" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['country'],d['countryCode'])"
   ②获取该地区SOCKS5代理: terminal: curl -s "https://api.proxyscrape.com/v2/?request=displayproxies&protocol=socks5&country={countryCode}&timeout=5000" | head -20
