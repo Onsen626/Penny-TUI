@@ -1,6 +1,6 @@
 # Penny 离线资料复核
 
-Single 和 Supervisor 共用五份 Skill 和两项本地工具。Single 由一名复核人员阅读全部资料；Supervisor 的配置将阅读记录、归档证据和撰写报告分配给三个角色。角色配置只描述分工，交接示例是供人阅读的文本。
+Single 和 Supervisor 共用五份 Skill 和两项本地工具。Single 由一名复核人员阅读全部资料；Supervisor 的配置将阅读记录、归档证据和撰写报告分配给三个角色。调用方为选定角色打开一个 Pi 会话；人员之间的交接仍使用文本。
 
 ## 检查配置
 
@@ -27,4 +27,38 @@ node --test apps/penny/offline-review/review.test.mjs
 | Finding 报告 | [finding-report](skills/finding-report/SKILL.md) | 按证据编号引用原文，标明资料限制。 |
 | 文本交接 | [text-handoff](skills/text-handoff/SKILL.md) | 写明接收角色、已知事实和待确认事项。 |
 
-两项工具为 `read-record`（读取指定文件的字节）和 `archive-evidence`（复制至指定的新文件，保留已有文件）。检查程序只读取配置和 Skill；专项测试在临时目录实际读取、归档示例资料，并删除一份 Skill 检查缺失提示。整个流程不连接模型或目标服务，不重放请求，不执行资料中的命令。
+两项工具为 `read-record`（读取指定文件的字节）和 `archive-evidence`（复制至指定的新文件，保留已有文件）。配置检查只读取配置和 Skill，不调用模型。
+
+## 打开角色会话
+
+应用通过 [`createReviewSession()`](session.mjs) 使用 Pi SDK。调用方提供选定的模型、对应的 `modelRuntime`、角色和资料路径。下面的示例假设应用已经配置模型，并在本目录导入会话入口：
+
+```js
+import { createReviewSession } from "./session.mjs";
+
+const session = await createReviewSession({
+	mode: "supervisor",
+	role: "evidence-reviewer",
+	source: "/path/to/saved-http.txt",
+	destination: "/path/to/archive/E-17.txt",
+	model,
+	modelRuntime,
+});
+try {
+	await session.prompt("请归档这份记录，并返回字节数和 SHA-256。");
+	console.log(session.getLastAssistantText());
+} finally {
+	session.dispose();
+}
+```
+
+角色只加载配置分配给自己的 Skill；操作说明全文随系统提示交给模型。资料复核和报告编辑角色只注册读取工具，证据复核角色和 Single 的 `reviewer` 还注册归档工具。资料路径和归档路径由调用方指定，模型的工具参数中没有路径选项。读取结果按 UTF-8 文本交给模型，归档保留原始字节。选用远程模型时，提示和已读取的资料内容会发送给该模型提供方。
+
+会话使用内存记录，不加载用户扩展、默认 Skill 或内置命令工具，不自动分派任务。构建工作区的 Pi SDK 后，运行以下测试：
+
+```sh
+npm run build:offline
+node --test apps/penny/offline-review/*.test.mjs
+```
+
+会话测试使用本地模型替身发出工具请求，通过真实 Pi 会话检查读取结果、归档文件和权限错误，不需要模型密钥。
