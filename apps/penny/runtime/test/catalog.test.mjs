@@ -11,7 +11,7 @@ const root = join(import.meta.dirname, "..");
 
 test("every imported tool and Skill is registered with its content hash", async () => {
 	const catalog = await loadCatalog(root);
-	assert.equal(catalog.tools.size, 77);
+	assert.equal(catalog.tools.size, 46);
 	assert.equal(catalog.skills.size, 23);
 	for (const tool of catalog.tools.values()) {
 		const bytes = await readFile(join(root, tool.path));
@@ -29,6 +29,10 @@ test("disabled and internal tools are reported instead of registered", async () 
 	const catalog = await loadCatalog(root);
 	const unsupported = new Map(catalog.unsupported.map((entry) => [entry.name, entry.reason]));
 	assert.equal(unsupported.size, 13);
+	// Binary, reverse-engineering, cloud, container and cryptography tools were removed from the import.
+	for (const name of ["ghidra", "radare2", "angr", "gdb", "objdump", "hashcat", "john", "trivy", "falco"]) {
+		assert.equal(catalog.tools.has(name), false, name);
+	}
 	assert.equal(unsupported.get("gobuster"), "disabled");
 	assert.equal(unsupported.get("query_execution_result"), "internal");
 	assert.equal(catalog.tools.has("nmap"), true);

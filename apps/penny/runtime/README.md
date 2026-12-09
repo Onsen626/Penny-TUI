@@ -6,7 +6,7 @@
 
 | 环节 | CyberStrike | 本目录 |
 |---|---|---|
-| 工具定义 | `tools/*.yaml`（90 份） | 同路径原样导入，[catalog.mjs](catalog.mjs) 读取并校验 |
+| 工具定义 | `tools/*.yaml`（90 份） | 导入 59 份（删去二进制/逆向与云/容器），[catalog.mjs](catalog.mjs) 读取并校验 |
 | 工具执行 | Go 宿主按 YAML 参数拼命令行并 spawn（`internal/security/executor.go`） | [argv.mjs](argv.mjs) 拼 argv，[execute.mjs](execute.mjs) 执行、限时、截断 |
 | 工具注册 | Pi worker 用 `customTools` 注册，`tool_call` 交给宿主 | [session.mjs](session.mjs) 由目录批量生成 `customTools`，[gateway.mjs](gateway.mjs) 是与宿主同形的调用边界 |
 | 工具检索 | `multi_agent.runtime.tool_search_enable` + `tool_search_always_visible_tools`，其余工具按需检索 | Pi 内置的 `createToolSearchExtension()`，工具一律 `exposure: "deferred"`，仅 `tool_search` 与 `skill` 直接声明 |
@@ -18,8 +18,9 @@
 
 ## 启用的范围
 
-- 90 份工具定义中，77 份可运行：12 份 `enabled: false`（如 `gobuster`、`zap`）不注册，1 份 `command: internal:...`（`query_execution_result`）依赖宿主的结果存储，本运行时未实现。
-- `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（3 个角色）都登记 74 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
+- 上游 90 份工具定义中保留 59 份：删除了二进制/逆向（ghidra、radare2、angr、gdb、objdump、binwalk、foremost、exiftool、strings、xxd、checksec、ropgadget、ropper、one-gadget、libc-database、hashcat、john、steghide、zsteg、pwninit、pwntools）与云/容器/取证（prowler、scout-suite、cloudmapper、trivy、checkov、terrascan、kube-bench、kube-hunter、falco、volatility3）共 31 份。这些文件不在仓库里，不是禁用项。
+- 保留的 59 份中，46 份可运行：12 份 `enabled: false`（如 `gobuster`、`zap`）不注册，1 份 `command: internal:...`（`query_execution_result`）依赖宿主的结果存储，本运行时未实现。
+- `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（3 个角色）都登记 43 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
 - 23 份 Skill 对所有角色可见。目录整体作为 Skill 路径，Pi 在系统提示里列出名称与描述；`skill` 工具返回 `SKILL.md` 全文、目录和随包文件清单。
 
 ## 工具检索

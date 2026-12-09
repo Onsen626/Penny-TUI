@@ -25,12 +25,12 @@ test("the inventory lists every imported tool and Skill with its hash", async ()
 	assert.equal(report.equivalent, true);
 	assert.deepEqual(
 		{ tools: report.catalog.tools, skills: report.catalog.skills, unsupported: report.catalog.unsupported.length },
-		{ tools: 77, skills: 23, unsupported: 13 },
+		{ tools: 46, skills: 23, unsupported: 13 },
 	);
 	const [single, supervisor] = report.profiles;
 	assert.deepEqual(
 		[report.profiles.map((profile) => profile.roles.length), single.tools.length, single.skills.length],
-		[[1, 3], 74, 23],
+		[[1, 3], 43, 23],
 	);
 	for (const profile of report.profiles) {
 		assert.equal(profile.tools.some((tool) => tool.name === "exec"), false);

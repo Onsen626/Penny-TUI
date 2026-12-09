@@ -1,7 +1,7 @@
 {
   "equivalent": true,
   "catalog": {
-    "tools": 77,
+    "tools": 46,
     "skills": 23,
     "unsupported": [
       {
@@ -76,48 +76,33 @@
       "mode": "single",
       "path": "profiles/single.json",
       "version": "1.0.0",
-      "sha256": "627b64bcd3dd1a2532954e01b48230191965c31990ac4e3d1e9214cf25ab1de4",
+      "sha256": "cd25370a1817bf8ef259360981ed1d1c21e64501bd7fb415ae4841b7872b92a2",
       "roles": [
         {
           "role": "operator",
           "tools": [
             "amass",
-            "angr",
             "api-schema-analyzer",
             "arjun",
             "arp-scan",
-            "binwalk",
             "bloodhound",
-            "checkov",
-            "checksec",
-            "cloudmapper",
             "dalfox",
             "dirsearch",
             "dnsenum",
             "dnslog",
             "dotdotpwn",
             "enum4linux-ng",
-            "exiftool",
-            "falco",
             "ffuf",
             "fierce",
-            "foremost",
             "gau",
-            "gdb",
-            "ghidra",
             "graphql-scanner",
-            "hashcat",
             "hashpump",
             "http-framework-test",
             "hydra",
             "impacket",
             "jaeles",
-            "john",
             "jwt-analyzer",
             "katana",
-            "kube-bench",
-            "kube-hunter",
-            "libc-database",
             "linpeas",
             "masscan",
             "metasploit",
@@ -127,34 +112,18 @@
             "nikto",
             "nmap",
             "nuclei",
-            "objdump",
-            "one-gadget",
             "paramspider",
-            "prowler",
-            "pwninit",
-            "pwntools",
-            "radare2",
             "responder",
-            "ropgadget",
-            "ropper",
             "rpcclient",
             "rustscan",
-            "scout-suite",
             "smbmap",
             "sqlmap",
-            "steghide",
-            "strings",
             "subfinder",
-            "terrascan",
-            "trivy",
-            "volatility3",
             "wafw00f",
             "waybackurls",
             "wpscan",
             "x8",
-            "xsser",
-            "xxd",
-            "zsteg"
+            "xsser"
           ]
         }
       ],
@@ -163,11 +132,6 @@
           "name": "amass",
           "path": "tools/amass.yaml",
           "sha256": "aab56288b3e5322d58de6efa5691baecf164ed9f1ad44aa0f47995bd9cf27ad7"
-        },
-        {
-          "name": "angr",
-          "path": "tools/angr.yaml",
-          "sha256": "8a25c1ce9d3e0089dc4c03aaf50b6e9296fdaebd2fca7ab1df94d14db2bc0fb6"
         },
         {
           "name": "api-schema-analyzer",
@@ -185,29 +149,9 @@
           "sha256": "82d32af0d2a50a8dd068431d3fe27b0b119469ec4c9aab7a18491abf10b89bdb"
         },
         {
-          "name": "binwalk",
-          "path": "tools/binwalk.yaml",
-          "sha256": "a7e78369be1a0db0461c33ce11d9487a46af3e5c30ebb47eb4bb6cb7c9cf3502"
-        },
-        {
           "name": "bloodhound",
           "path": "tools/bloodhound.yaml",
           "sha256": "5e1b6faa708e395e4bb6c01e7fc0e3d65dbe17ec4096150225f28671e365c832"
-        },
-        {
-          "name": "checkov",
-          "path": "tools/checkov.yaml",
-          "sha256": "c507b76d04f298c5e33261364e59f5898da3263116a96b1dfbdc91d16766bdd7"
-        },
-        {
-          "name": "checksec",
-          "path": "tools/checksec.yaml",
-          "sha256": "77821f9b422ecf3aca1e6911dbefd17ab6c8800ab54de3260d474185471f7611"
-        },
-        {
-          "name": "cloudmapper",
-          "path": "tools/cloudmapper.yaml",
-          "sha256": "612af59bdda771042289b2b42c08e310cbf60f3a3cb02ba082ab8772ff3e7bb7"
         },
         {
           "name": "dalfox",
@@ -240,16 +184,6 @@
           "sha256": "9f2e16a399962beed09fd309e062ce3d0f23a330b225f1526e02e03aa59550f9"
         },
         {
-          "name": "exiftool",
-          "path": "tools/exiftool.yaml",
-          "sha256": "87a14b08679fb01614ac2a51d3f57858eb926ea4ac7976e7ef39cb9a253c7015"
-        },
-        {
-          "name": "falco",
-          "path": "tools/falco.yaml",
-          "sha256": "cbc2c552db3d7445ddc0f015e62ee77242c2fa71a365c0625810cad05e1b740a"
-        },
-        {
           "name": "ffuf",
           "path": "tools/ffuf.yaml",
           "sha256": "2bae28815274cb7f698135849a25797e3dfbaab5f43aa3998b686dd99fdb02dc"
@@ -260,34 +194,14 @@
           "sha256": "ba31cb18c448ad0a9933b862c1ed4c9bfbe7e0847744dc4de068a482ce6c9dc6"
         },
         {
-          "name": "foremost",
-          "path": "tools/foremost.yaml",
-          "sha256": "fa7f415a857ab4700447998bc8977432e2eecf21c23aa989f8e757f620ed1196"
-        },
-        {
           "name": "gau",
           "path": "tools/gau.yaml",
           "sha256": "7e71354949d2ba5d2c1c36d8d3c45b058657adc9ae0a6669d52f2c70b00d0c76"
         },
         {
-          "name": "gdb",
-          "path": "tools/gdb.yaml",
-          "sha256": "4d0f621b34913c3666aa87919af09a3c092bafba6d59d4e39dd9822264a1c21b"
-        },
-        {
-          "name": "ghidra",
-          "path": "tools/ghidra.yaml",
-          "sha256": "c79a4dce92181277cb0023f1963e3cd116ce5f70467772b635b5c46e06fa03c8"
-        },
-        {
           "name": "graphql-scanner",
           "path": "tools/graphql-scanner.yaml",
           "sha256": "681bd3cbd96d5ad092fe2ab9b0e676b6db42bafff32daf2a79c407151c323d25"
-        },
-        {
-          "name": "hashcat",
-          "path": "tools/hashcat.yaml",
-          "sha256": "e60fa22bc1692ce5fc082b1a8f6ed2d685b4325550229fede655c2b2d3a5eff8"
         },
         {
           "name": "hashpump",
@@ -315,11 +229,6 @@
           "sha256": "089c06c432efda33b78cebbe00b6137832095716bee8adb4064c2627705054d5"
         },
         {
-          "name": "john",
-          "path": "tools/john.yaml",
-          "sha256": "0739e0721875ec5f2a60c7a7a2805f30c0a52f7f639feace93967eacd777a367"
-        },
-        {
           "name": "jwt-analyzer",
           "path": "tools/jwt-analyzer.yaml",
           "sha256": "1bc9b58b52842885e9b5f21dc350225dbb666dfbecf9c97c9778aba7de3915b4"
@@ -328,21 +237,6 @@
           "name": "katana",
           "path": "tools/katana.yaml",
           "sha256": "4de5f3c58e85556a70a18bfc820d8439c7154f572d982c89852a1bacaa76d9ac"
-        },
-        {
-          "name": "kube-bench",
-          "path": "tools/kube-bench.yaml",
-          "sha256": "7bfd1ab8c3de913522abe5068cd70d60579339f73fba538dd7980fe131772ff8"
-        },
-        {
-          "name": "kube-hunter",
-          "path": "tools/kube-hunter.yaml",
-          "sha256": "bd72792461521a8a6d32338afd27183adfd5c0a4fa5ccaebe2134fab267da228"
-        },
-        {
-          "name": "libc-database",
-          "path": "tools/libc-database.yaml",
-          "sha256": "3d00f0d295e55e6a0ee79a26f9a16ccb393c81a50ec3c76dc96ee07227388a42"
         },
         {
           "name": "linpeas",
@@ -390,54 +284,14 @@
           "sha256": "d5f56e69f0f9647f6c4d959e3507e628ccccef41f49f2dccf4903f3bfd1aa95c"
         },
         {
-          "name": "objdump",
-          "path": "tools/objdump.yaml",
-          "sha256": "9ff9f9ef01ec41f697bade3371783647592148fd9055fb9afe542f1590fdbbae"
-        },
-        {
-          "name": "one-gadget",
-          "path": "tools/one-gadget.yaml",
-          "sha256": "4b5675bd4e806349f4a86737145f009e57c3636860268a235712224e89fbaea7"
-        },
-        {
           "name": "paramspider",
           "path": "tools/paramspider.yaml",
           "sha256": "46ea41c52eaba3d39f4a042b75ae987ec00e4d3b99a489c7bb5574ff21814bd1"
         },
         {
-          "name": "prowler",
-          "path": "tools/prowler.yaml",
-          "sha256": "63bea7fcbbfe106d9d4591e829c47532bbee62ac036a3f50d1484668b47e8aa9"
-        },
-        {
-          "name": "pwninit",
-          "path": "tools/pwninit.yaml",
-          "sha256": "3c8307bd0207b9054b26036e08b69f30712d10e6500040b441d4856149a3a20e"
-        },
-        {
-          "name": "pwntools",
-          "path": "tools/pwntools.yaml",
-          "sha256": "cb99634516319a9073e45ef9f250af5979660d8a63f1e4858075600cd9a01de5"
-        },
-        {
-          "name": "radare2",
-          "path": "tools/radare2.yaml",
-          "sha256": "bd786ca247ace271eca9e0ed5c39b4465e48848ae65f1b086b6f4d3c09ebb019"
-        },
-        {
           "name": "responder",
           "path": "tools/responder.yaml",
           "sha256": "12b1599cf9553f338f4752bc4c4ce705cc3cb1dd00fd2594ff4b2680f5477737"
-        },
-        {
-          "name": "ropgadget",
-          "path": "tools/ropgadget.yaml",
-          "sha256": "66bf0c236b268c576365e24a919d0a89a5c15a62669cd247c4f263f561a1c224"
-        },
-        {
-          "name": "ropper",
-          "path": "tools/ropper.yaml",
-          "sha256": "faf2dd315a04b028d3d12281a17e150daa334892813dd7d4ae57538e7d4729d7"
         },
         {
           "name": "rpcclient",
@@ -450,11 +304,6 @@
           "sha256": "f605e038ef98c02cba5d99dc58ed10bd393cbeb47cc580c71279c48dea4c33c3"
         },
         {
-          "name": "scout-suite",
-          "path": "tools/scout-suite.yaml",
-          "sha256": "be57beb5b9d68d0b68194c3c015d119a10d9ada74949f907bdf53c5aace95add"
-        },
-        {
           "name": "smbmap",
           "path": "tools/smbmap.yaml",
           "sha256": "bb55cf3996a6c889a8ad50954c6c5a28c4b38491598e48c252acfe2f01049de6"
@@ -465,34 +314,9 @@
           "sha256": "22cf1bc07c96cf7cc8741478e2bf48aa061cac84320eea56a05bd82fd39550e1"
         },
         {
-          "name": "steghide",
-          "path": "tools/steghide.yaml",
-          "sha256": "0e10ab6f9f3e0638f786d830cb2edfadc5eaa37bdd005c90176c85ade1195cfc"
-        },
-        {
-          "name": "strings",
-          "path": "tools/strings.yaml",
-          "sha256": "254529ed72791230cb6fc7e3e661a9a5da89cf1633a97df528719e60ea0af833"
-        },
-        {
           "name": "subfinder",
           "path": "tools/subfinder.yaml",
           "sha256": "93445d505df410e3bca858b68646658aad145e94a348117baaf48f1c2213572c"
-        },
-        {
-          "name": "terrascan",
-          "path": "tools/terrascan.yaml",
-          "sha256": "821eda7cbfd884917c0e69dfd88fa305377c72bfa890edcab105b07e343d38a6"
-        },
-        {
-          "name": "trivy",
-          "path": "tools/trivy.yaml",
-          "sha256": "adca042a7d6c8e2c3465b935b2ca7342479b1a57e387897afd399f357936c1b1"
-        },
-        {
-          "name": "volatility3",
-          "path": "tools/volatility3.yaml",
-          "sha256": "92f36a27eeb1457a76c1e6268c4967f342f98f877aa2b0dfda2f090c731982ff"
         },
         {
           "name": "wafw00f",
@@ -518,16 +342,6 @@
           "name": "xsser",
           "path": "tools/xsser.yaml",
           "sha256": "1070e116696b184f63a6f235a3964a8261c5e6f723bab5bc7ab393d87397d3cb"
-        },
-        {
-          "name": "xxd",
-          "path": "tools/xxd.yaml",
-          "sha256": "c664d52caf438d67b1414cfc22e00274787c295160e40f00328ce59e93278745"
-        },
-        {
-          "name": "zsteg",
-          "path": "tools/zsteg.yaml",
-          "sha256": "321399cae5f9dda0ab47928b838d20991b714634708bb47a839a2d7d43edbf28"
         }
       ],
       "skills": [
@@ -728,48 +542,33 @@
       "mode": "supervisor",
       "path": "profiles/supervisor.json",
       "version": "1.0.0",
-      "sha256": "ba3ad9cefb46e27419d7c7c9200605e9cf0747df4648004c28e6cbb9c60101c1",
+      "sha256": "24dd2641399d6f42384cac65e57727b2b67ef0b822227e2807041b12874acddb",
       "roles": [
         {
           "role": "recon",
           "tools": [
             "amass",
-            "angr",
             "api-schema-analyzer",
             "arjun",
             "arp-scan",
-            "binwalk",
             "bloodhound",
-            "checkov",
-            "checksec",
-            "cloudmapper",
             "dalfox",
             "dirsearch",
             "dnsenum",
             "dnslog",
             "dotdotpwn",
             "enum4linux-ng",
-            "exiftool",
-            "falco",
             "ffuf",
             "fierce",
-            "foremost",
             "gau",
-            "gdb",
-            "ghidra",
             "graphql-scanner",
-            "hashcat",
             "hashpump",
             "http-framework-test",
             "hydra",
             "impacket",
             "jaeles",
-            "john",
             "jwt-analyzer",
             "katana",
-            "kube-bench",
-            "kube-hunter",
-            "libc-database",
             "linpeas",
             "masscan",
             "metasploit",
@@ -779,76 +578,45 @@
             "nikto",
             "nmap",
             "nuclei",
-            "objdump",
-            "one-gadget",
             "paramspider",
-            "prowler",
-            "pwninit",
-            "pwntools",
-            "radare2",
             "responder",
-            "ropgadget",
-            "ropper",
             "rpcclient",
             "rustscan",
-            "scout-suite",
             "smbmap",
             "sqlmap",
-            "steghide",
-            "strings",
             "subfinder",
-            "terrascan",
-            "trivy",
-            "volatility3",
             "wafw00f",
             "waybackurls",
             "wpscan",
             "x8",
-            "xsser",
-            "xxd",
-            "zsteg"
+            "xsser"
           ]
         },
         {
           "role": "validation",
           "tools": [
             "amass",
-            "angr",
             "api-schema-analyzer",
             "arjun",
             "arp-scan",
-            "binwalk",
             "bloodhound",
-            "checkov",
-            "checksec",
-            "cloudmapper",
             "dalfox",
             "dirsearch",
             "dnsenum",
             "dnslog",
             "dotdotpwn",
             "enum4linux-ng",
-            "exiftool",
-            "falco",
             "ffuf",
             "fierce",
-            "foremost",
             "gau",
-            "gdb",
-            "ghidra",
             "graphql-scanner",
-            "hashcat",
             "hashpump",
             "http-framework-test",
             "hydra",
             "impacket",
             "jaeles",
-            "john",
             "jwt-analyzer",
             "katana",
-            "kube-bench",
-            "kube-hunter",
-            "libc-database",
             "linpeas",
             "masscan",
             "metasploit",
@@ -858,76 +626,45 @@
             "nikto",
             "nmap",
             "nuclei",
-            "objdump",
-            "one-gadget",
             "paramspider",
-            "prowler",
-            "pwninit",
-            "pwntools",
-            "radare2",
             "responder",
-            "ropgadget",
-            "ropper",
             "rpcclient",
             "rustscan",
-            "scout-suite",
             "smbmap",
             "sqlmap",
-            "steghide",
-            "strings",
             "subfinder",
-            "terrascan",
-            "trivy",
-            "volatility3",
             "wafw00f",
             "waybackurls",
             "wpscan",
             "x8",
-            "xsser",
-            "xxd",
-            "zsteg"
+            "xsser"
           ]
         },
         {
           "role": "reporting",
           "tools": [
             "amass",
-            "angr",
             "api-schema-analyzer",
             "arjun",
             "arp-scan",
-            "binwalk",
             "bloodhound",
-            "checkov",
-            "checksec",
-            "cloudmapper",
             "dalfox",
             "dirsearch",
             "dnsenum",
             "dnslog",
             "dotdotpwn",
             "enum4linux-ng",
-            "exiftool",
-            "falco",
             "ffuf",
             "fierce",
-            "foremost",
             "gau",
-            "gdb",
-            "ghidra",
             "graphql-scanner",
-            "hashcat",
             "hashpump",
             "http-framework-test",
             "hydra",
             "impacket",
             "jaeles",
-            "john",
             "jwt-analyzer",
             "katana",
-            "kube-bench",
-            "kube-hunter",
-            "libc-database",
             "linpeas",
             "masscan",
             "metasploit",
@@ -937,34 +674,18 @@
             "nikto",
             "nmap",
             "nuclei",
-            "objdump",
-            "one-gadget",
             "paramspider",
-            "prowler",
-            "pwninit",
-            "pwntools",
-            "radare2",
             "responder",
-            "ropgadget",
-            "ropper",
             "rpcclient",
             "rustscan",
-            "scout-suite",
             "smbmap",
             "sqlmap",
-            "steghide",
-            "strings",
             "subfinder",
-            "terrascan",
-            "trivy",
-            "volatility3",
             "wafw00f",
             "waybackurls",
             "wpscan",
             "x8",
-            "xsser",
-            "xxd",
-            "zsteg"
+            "xsser"
           ]
         }
       ],
@@ -973,11 +694,6 @@
           "name": "amass",
           "path": "tools/amass.yaml",
           "sha256": "aab56288b3e5322d58de6efa5691baecf164ed9f1ad44aa0f47995bd9cf27ad7"
-        },
-        {
-          "name": "angr",
-          "path": "tools/angr.yaml",
-          "sha256": "8a25c1ce9d3e0089dc4c03aaf50b6e9296fdaebd2fca7ab1df94d14db2bc0fb6"
         },
         {
           "name": "api-schema-analyzer",
@@ -995,29 +711,9 @@
           "sha256": "82d32af0d2a50a8dd068431d3fe27b0b119469ec4c9aab7a18491abf10b89bdb"
         },
         {
-          "name": "binwalk",
-          "path": "tools/binwalk.yaml",
-          "sha256": "a7e78369be1a0db0461c33ce11d9487a46af3e5c30ebb47eb4bb6cb7c9cf3502"
-        },
-        {
           "name": "bloodhound",
           "path": "tools/bloodhound.yaml",
           "sha256": "5e1b6faa708e395e4bb6c01e7fc0e3d65dbe17ec4096150225f28671e365c832"
-        },
-        {
-          "name": "checkov",
-          "path": "tools/checkov.yaml",
-          "sha256": "c507b76d04f298c5e33261364e59f5898da3263116a96b1dfbdc91d16766bdd7"
-        },
-        {
-          "name": "checksec",
-          "path": "tools/checksec.yaml",
-          "sha256": "77821f9b422ecf3aca1e6911dbefd17ab6c8800ab54de3260d474185471f7611"
-        },
-        {
-          "name": "cloudmapper",
-          "path": "tools/cloudmapper.yaml",
-          "sha256": "612af59bdda771042289b2b42c08e310cbf60f3a3cb02ba082ab8772ff3e7bb7"
         },
         {
           "name": "dalfox",
@@ -1050,16 +746,6 @@
           "sha256": "9f2e16a399962beed09fd309e062ce3d0f23a330b225f1526e02e03aa59550f9"
         },
         {
-          "name": "exiftool",
-          "path": "tools/exiftool.yaml",
-          "sha256": "87a14b08679fb01614ac2a51d3f57858eb926ea4ac7976e7ef39cb9a253c7015"
-        },
-        {
-          "name": "falco",
-          "path": "tools/falco.yaml",
-          "sha256": "cbc2c552db3d7445ddc0f015e62ee77242c2fa71a365c0625810cad05e1b740a"
-        },
-        {
           "name": "ffuf",
           "path": "tools/ffuf.yaml",
           "sha256": "2bae28815274cb7f698135849a25797e3dfbaab5f43aa3998b686dd99fdb02dc"
@@ -1070,34 +756,14 @@
           "sha256": "ba31cb18c448ad0a9933b862c1ed4c9bfbe7e0847744dc4de068a482ce6c9dc6"
         },
         {
-          "name": "foremost",
-          "path": "tools/foremost.yaml",
-          "sha256": "fa7f415a857ab4700447998bc8977432e2eecf21c23aa989f8e757f620ed1196"
-        },
-        {
           "name": "gau",
           "path": "tools/gau.yaml",
           "sha256": "7e71354949d2ba5d2c1c36d8d3c45b058657adc9ae0a6669d52f2c70b00d0c76"
         },
         {
-          "name": "gdb",
-          "path": "tools/gdb.yaml",
-          "sha256": "4d0f621b34913c3666aa87919af09a3c092bafba6d59d4e39dd9822264a1c21b"
-        },
-        {
-          "name": "ghidra",
-          "path": "tools/ghidra.yaml",
-          "sha256": "c79a4dce92181277cb0023f1963e3cd116ce5f70467772b635b5c46e06fa03c8"
-        },
-        {
           "name": "graphql-scanner",
           "path": "tools/graphql-scanner.yaml",
           "sha256": "681bd3cbd96d5ad092fe2ab9b0e676b6db42bafff32daf2a79c407151c323d25"
-        },
-        {
-          "name": "hashcat",
-          "path": "tools/hashcat.yaml",
-          "sha256": "e60fa22bc1692ce5fc082b1a8f6ed2d685b4325550229fede655c2b2d3a5eff8"
         },
         {
           "name": "hashpump",
@@ -1125,11 +791,6 @@
           "sha256": "089c06c432efda33b78cebbe00b6137832095716bee8adb4064c2627705054d5"
         },
         {
-          "name": "john",
-          "path": "tools/john.yaml",
-          "sha256": "0739e0721875ec5f2a60c7a7a2805f30c0a52f7f639feace93967eacd777a367"
-        },
-        {
           "name": "jwt-analyzer",
           "path": "tools/jwt-analyzer.yaml",
           "sha256": "1bc9b58b52842885e9b5f21dc350225dbb666dfbecf9c97c9778aba7de3915b4"
@@ -1138,21 +799,6 @@
           "name": "katana",
           "path": "tools/katana.yaml",
           "sha256": "4de5f3c58e85556a70a18bfc820d8439c7154f572d982c89852a1bacaa76d9ac"
-        },
-        {
-          "name": "kube-bench",
-          "path": "tools/kube-bench.yaml",
-          "sha256": "7bfd1ab8c3de913522abe5068cd70d60579339f73fba538dd7980fe131772ff8"
-        },
-        {
-          "name": "kube-hunter",
-          "path": "tools/kube-hunter.yaml",
-          "sha256": "bd72792461521a8a6d32338afd27183adfd5c0a4fa5ccaebe2134fab267da228"
-        },
-        {
-          "name": "libc-database",
-          "path": "tools/libc-database.yaml",
-          "sha256": "3d00f0d295e55e6a0ee79a26f9a16ccb393c81a50ec3c76dc96ee07227388a42"
         },
         {
           "name": "linpeas",
@@ -1200,54 +846,14 @@
           "sha256": "d5f56e69f0f9647f6c4d959e3507e628ccccef41f49f2dccf4903f3bfd1aa95c"
         },
         {
-          "name": "objdump",
-          "path": "tools/objdump.yaml",
-          "sha256": "9ff9f9ef01ec41f697bade3371783647592148fd9055fb9afe542f1590fdbbae"
-        },
-        {
-          "name": "one-gadget",
-          "path": "tools/one-gadget.yaml",
-          "sha256": "4b5675bd4e806349f4a86737145f009e57c3636860268a235712224e89fbaea7"
-        },
-        {
           "name": "paramspider",
           "path": "tools/paramspider.yaml",
           "sha256": "46ea41c52eaba3d39f4a042b75ae987ec00e4d3b99a489c7bb5574ff21814bd1"
         },
         {
-          "name": "prowler",
-          "path": "tools/prowler.yaml",
-          "sha256": "63bea7fcbbfe106d9d4591e829c47532bbee62ac036a3f50d1484668b47e8aa9"
-        },
-        {
-          "name": "pwninit",
-          "path": "tools/pwninit.yaml",
-          "sha256": "3c8307bd0207b9054b26036e08b69f30712d10e6500040b441d4856149a3a20e"
-        },
-        {
-          "name": "pwntools",
-          "path": "tools/pwntools.yaml",
-          "sha256": "cb99634516319a9073e45ef9f250af5979660d8a63f1e4858075600cd9a01de5"
-        },
-        {
-          "name": "radare2",
-          "path": "tools/radare2.yaml",
-          "sha256": "bd786ca247ace271eca9e0ed5c39b4465e48848ae65f1b086b6f4d3c09ebb019"
-        },
-        {
           "name": "responder",
           "path": "tools/responder.yaml",
           "sha256": "12b1599cf9553f338f4752bc4c4ce705cc3cb1dd00fd2594ff4b2680f5477737"
-        },
-        {
-          "name": "ropgadget",
-          "path": "tools/ropgadget.yaml",
-          "sha256": "66bf0c236b268c576365e24a919d0a89a5c15a62669cd247c4f263f561a1c224"
-        },
-        {
-          "name": "ropper",
-          "path": "tools/ropper.yaml",
-          "sha256": "faf2dd315a04b028d3d12281a17e150daa334892813dd7d4ae57538e7d4729d7"
         },
         {
           "name": "rpcclient",
@@ -1260,11 +866,6 @@
           "sha256": "f605e038ef98c02cba5d99dc58ed10bd393cbeb47cc580c71279c48dea4c33c3"
         },
         {
-          "name": "scout-suite",
-          "path": "tools/scout-suite.yaml",
-          "sha256": "be57beb5b9d68d0b68194c3c015d119a10d9ada74949f907bdf53c5aace95add"
-        },
-        {
           "name": "smbmap",
           "path": "tools/smbmap.yaml",
           "sha256": "bb55cf3996a6c889a8ad50954c6c5a28c4b38491598e48c252acfe2f01049de6"
@@ -1275,34 +876,9 @@
           "sha256": "22cf1bc07c96cf7cc8741478e2bf48aa061cac84320eea56a05bd82fd39550e1"
         },
         {
-          "name": "steghide",
-          "path": "tools/steghide.yaml",
-          "sha256": "0e10ab6f9f3e0638f786d830cb2edfadc5eaa37bdd005c90176c85ade1195cfc"
-        },
-        {
-          "name": "strings",
-          "path": "tools/strings.yaml",
-          "sha256": "254529ed72791230cb6fc7e3e661a9a5da89cf1633a97df528719e60ea0af833"
-        },
-        {
           "name": "subfinder",
           "path": "tools/subfinder.yaml",
           "sha256": "93445d505df410e3bca858b68646658aad145e94a348117baaf48f1c2213572c"
-        },
-        {
-          "name": "terrascan",
-          "path": "tools/terrascan.yaml",
-          "sha256": "821eda7cbfd884917c0e69dfd88fa305377c72bfa890edcab105b07e343d38a6"
-        },
-        {
-          "name": "trivy",
-          "path": "tools/trivy.yaml",
-          "sha256": "adca042a7d6c8e2c3465b935b2ca7342479b1a57e387897afd399f357936c1b1"
-        },
-        {
-          "name": "volatility3",
-          "path": "tools/volatility3.yaml",
-          "sha256": "92f36a27eeb1457a76c1e6268c4967f342f98f877aa2b0dfda2f090c731982ff"
         },
         {
           "name": "wafw00f",
@@ -1328,16 +904,6 @@
           "name": "xsser",
           "path": "tools/xsser.yaml",
           "sha256": "1070e116696b184f63a6f235a3964a8261c5e6f723bab5bc7ab393d87397d3cb"
-        },
-        {
-          "name": "xxd",
-          "path": "tools/xxd.yaml",
-          "sha256": "c664d52caf438d67b1414cfc22e00274787c295160e40f00328ce59e93278745"
-        },
-        {
-          "name": "zsteg",
-          "path": "tools/zsteg.yaml",
-          "sha256": "321399cae5f9dda0ab47928b838d20991b714634708bb47a839a2d7d43edbf28"
         }
       ],
       "skills": [

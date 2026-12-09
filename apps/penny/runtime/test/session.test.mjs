@@ -121,7 +121,7 @@ test("the imported catalogue starts a real Pi session with every profile tool", 
 	t.after(() => session.dispose());
 	assert.deepEqual(session.getActiveToolNames().sort(), ["skill", "tool_search"]);
 	const deferred = session.getAllTools().filter((tool) => tool.exposure === "deferred").map((tool) => tool.name);
-	assert.equal(deferred.length, 74);
+	assert.equal(deferred.length, 43);
 	assert.equal(deferred.includes("exec"), false);
 	assert.match(session.systemPrompt, /<name>pentest-output-standards<\/name>/);
 });
