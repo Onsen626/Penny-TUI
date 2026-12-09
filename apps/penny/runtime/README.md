@@ -1,0 +1,43 @@
+# Penny 工具运行时
+
+从 CyberStrikeAI 全量导入的工具与 Skill，以及让 Pi 按 CyberStrike 的方式调用它们的运行时。导入基线为 CyberStrikeAI 提交 `791d9475`，`tools/`、`skills/` 两个目录按原样搬运（Apache-2.0，见 [LICENSE-CyberStrikeAI](LICENSE-CyberStrikeAI)），未改写内容；上游更新时整目录替换，并重新生成 `examples/inventory.json`。
+
+## 与 CyberStrike 的对应关系
+
+| 环节 | CyberStrike | 本目录 |
+|---|---|---|
+| 工具定义 | `tools/*.yaml`（90 份） | 同路径原样导入，[catalog.mjs](catalog.mjs) 读取并校验 |
+| 工具执行 | Go 宿主按 YAML 参数拼命令行并 spawn（`internal/security/executor.go`） | [argv.mjs](argv.mjs) 拼 argv，[execute.mjs](execute.mjs) 执行、限时、截断 |
+| 工具注册 | Pi worker 用 `customTools` 注册，`tool_call` 交给宿主 | [session.mjs](session.mjs) 由目录批量生成 `customTools`，[gateway.mjs](gateway.mjs) 是与宿主同形的调用边界 |
+| Skill 交付 | `loadSkills` + 系统提示只放名称/描述，模型按需读取 | 同：`formatSkillsForPrompt(..., "indirect")` + `skill` 工具 |
+| 角色 | `roles/*.yaml`、`agents/*.md` 的 `tools` 白名单 | `profiles/*.json` 的角色 `tools` 白名单，省略即全部 |
+
+两者都不注册 Pi 内置的 `read`/`bash`/`edit`/`write`。工具参数由 YAML 的 `parameters` 生成 JSON Schema，模型侧看到的是 `short_description`，详细说明留在 YAML 里。
+
+## 启用的范围
+
+- 90 份工具定义中，77 份可运行：12 份 `enabled: false`（如 `gobuster`、`zap`）不注册，1 份 `command: internal:...`（`query_execution_result`）依赖宿主的结果存储，本运行时未实现。
+- `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（3 个角色）都登记 74 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
+- 23 份 Skill 对所有角色可见。目录整体作为 Skill 路径，Pi 在系统提示里列出名称与描述；`skill` 工具返回 `SKILL.md` 全文、目录和随包文件清单。
+
+## 授权范围
+
+`createToolSession()` 必须传入 `scope`（授权目标列表），它会写进系统提示。本切片只保证范围被声明，不会按目标拦截单次工具调用：工具参数里的目标是否落在范围内，留给预算与权限层（#6）实现。
+
+## 检查与测试
+
+```sh
+node apps/penny/runtime/check.mjs          # 导出两种模式实际加载的工具版本、Skill 路径与哈希
+npm run build:offline                      # 会话测试需要已构建的 Pi SDK
+node --test apps/penny/runtime/test/*.test.mjs
+```
+
+`check.mjs` 在两种模式的工具字节或 Skill 包不一致时以非零状态退出，并指出不一致的名称；`examples/inventory.json` 是它的记录，用于发现上游或参数的意外变化。
+
+## 已知差异
+
+- 工具声明全部直接发给模型：75 项约 71 KB（nmap、http-framework-test、radare2 最大）。CyberStrike 用 `tool_search` 把大部分工具改为按需检索；本切片未实现，模型侧的一次性开销明显更大。
+- 工具输出按 200 KiB 截断，没有 CyberStrike 的结果落盘与分页查询。
+- 没有 PTY 重试、无输出空闲超时、后台命令与执行取消语义；单次调用只有总超时（默认 300 秒）和中断信号。
+- `exec` 直接以 `shell -c command` 运行，不支持 `workdir` 之外的宿主能力。
+- Skill 的 `allowed-tools`、`disable-model-invocation` 等字段按 Pi 的规则处理，不参与本运行时的权限判断。

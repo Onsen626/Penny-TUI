@@ -2,6 +2,8 @@
 
 Single 和 Supervisor 共用五份 Skill 和两项本地工具。Single 由一名复核人员阅读全部资料；Supervisor 的配置将阅读记录、归档证据和撰写报告分配给三个角色。调用方为选定角色打开一个 Pi 会话；人员之间的交接仍使用文本。
 
+本目录只处理离线资料；从 CyberStrikeAI 导入的真实渗透测试工具与 Skill 见 [../runtime](../runtime/README.md)。
+
 ## 检查配置
 
 在仓库根目录使用 Node.js 22.19 或以上版本执行：
