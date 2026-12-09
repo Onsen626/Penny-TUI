@@ -9,8 +9,10 @@
 | 工具定义 | `tools/*.yaml`（90 份） | 同路径原样导入，[catalog.mjs](catalog.mjs) 读取并校验 |
 | 工具执行 | Go 宿主按 YAML 参数拼命令行并 spawn（`internal/security/executor.go`） | [argv.mjs](argv.mjs) 拼 argv，[execute.mjs](execute.mjs) 执行、限时、截断 |
 | 工具注册 | Pi worker 用 `customTools` 注册，`tool_call` 交给宿主 | [session.mjs](session.mjs) 由目录批量生成 `customTools`，[gateway.mjs](gateway.mjs) 是与宿主同形的调用边界 |
+| 工具检索 | `multi_agent.runtime.tool_search_enable` + `tool_search_always_visible_tools`，其余工具按需检索 | Pi 内置的 `createToolSearchExtension()`，工具一律 `exposure: "deferred"`，仅 `tool_search` 与 `skill` 直接声明 |
 | Skill 交付 | `loadSkills` + 系统提示只放名称/描述，模型按需读取 | 同：`formatSkillsForPrompt(..., "indirect")` + `skill` 工具 |
 | 角色 | `roles/*.yaml`、`agents/*.md` 的 `tools` 白名单 | `profiles/*.json` 的角色 `tools` 白名单，省略即全部 |
+| 常驻工具 | `tool_search_always_visible_tools` | 无常驻白名单，全部走检索 |
 
 两者都不注册 Pi 内置的 `read`/`bash`/`edit`/`write`。工具参数由 YAML 的 `parameters` 生成 JSON Schema，模型侧看到的是 `short_description`，详细说明留在 YAML 里。
 
@@ -19,6 +21,14 @@
 - 90 份工具定义中，77 份可运行：12 份 `enabled: false`（如 `gobuster`、`zap`）不注册，1 份 `command: internal:...`（`query_execution_result`）依赖宿主的结果存储，本运行时未实现。
 - `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（3 个角色）都登记 74 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
 - 23 份 Skill 对所有角色可见。目录整体作为 Skill 路径，Pi 在系统提示里列出名称与描述；`skill` 工具返回 `SKILL.md` 全文、目录和随包文件清单。
+
+## 工具检索
+
+Pi 已内置 `tool_search`（BM25 排序，见 `packages/coding-agent/src/extensions/tool-search/`），无需自写。本运行时把它挂在 resource loader 的 `extensionFactories` 上，创建会话后调用 `bindExtensions()` 加载。
+
+目录中的工具全部注册为 `exposure: "deferred"`：注册即可用，但不直接声明给模型。模型先调 `tool_search`，命中的工具从下一次请求起进入声明集合，并在会话记录中保留。只有 `tool_search` 和 `skill` 在启动时直接声明。
+
+实测：74 项工具直接声明约 71 KB，改为检索式后启动仅 862 字节（`tool_search` + `skill`）。
 
 ## 授权范围
 
@@ -36,8 +46,8 @@ node --test apps/penny/runtime/test/*.test.mjs
 
 ## 已知差异
 
-- 工具声明全部直接发给模型：75 项约 71 KB（nmap、http-framework-test、radare2 最大）。CyberStrike 用 `tool_search` 把大部分工具改为按需检索；本切片未实现，模型侧的一次性开销明显更大。
 - 工具输出按 200 KiB 截断，没有 CyberStrike 的结果落盘与分页查询。
 - 没有 PTY 重试、无输出空闲超时、后台命令与执行取消语义；单次调用只有总超时（默认 300 秒）和中断信号。
 - `exec` 直接以 `shell -c command` 运行，不支持 `workdir` 之外的宿主能力。
+- CyberStrike 有常驻声明白名单（`tool_search_always_visible_tools`）与启用阈值（`tool_search_min_tools`，默认 20）；本运行时没有这两项，工具数始终超过阈值，因此始终检索。要让某几项常驻，在 `session.mjs` 里把对应工具的 `exposure` 传 `"direct"`。
 - Skill 的 `allowed-tools`、`disable-model-invocation` 等字段按 Pi 的规则处理，不参与本运行时的权限判断。

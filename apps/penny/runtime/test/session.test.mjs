@@ -55,6 +55,14 @@ async function call(session, faux, name, args) {
 	return reply;
 }
 
+// Catalogue tools are deferred, so a test loads one through tool_search first, as the model does.
+async function load(session, faux, name) {
+	const reply = await call(session, faux, "tool_search", { query: name });
+	assert.equal(reply.isError, false);
+	assert.match(reply.content[0].text, new RegExp(`Loaded \\d+ tools?[^\\n]*\\n- ${name}:`), reply.content[0].text);
+	return session.getActiveToolNames().includes(name);
+}
+
 // Penny-TUI #3: exercise the real Pi dispatcher, substituting only the model provider.
 test("a session needs an authorized scope before it starts", async (t) => {
 	await assert.rejects(open(t, { scope: [] }), /scope must list the authorized targets/);
@@ -63,7 +71,7 @@ test("a session needs an authorized scope before it starts", async (t) => {
 
 test("the role's tools are registered and skills are advertised, not inlined", async (t) => {
 	const { session } = await open(t);
-	assert.deepEqual(session.getActiveToolNames().sort(), ["echoer", "skill"]);
+	assert.deepEqual(session.getActiveToolNames().sort(), ["skill", "tool_search"]);
 	const prompt = session.systemPrompt;
 	assert.match(prompt, /Test role\./);
 	assert.match(prompt, /Authorized scope \(act only within it\): 192\.0\.2\.1/);
@@ -74,6 +82,7 @@ test("the role's tools are registered and skills are advertised, not inlined", a
 
 test("a tool call runs the command and returns a receipt", async (t) => {
 	const { session, faux } = await open(t);
+	await load(session, faux, "echoer");
 	const reply = await call(session, faux, "echoer", { script: "printf hi" });
 	assert.equal(reply.isError, false);
 	assert.equal(reply.content[0].text, "hi\n[Execution receipt: echoer:1]");
@@ -110,9 +119,29 @@ test("the imported catalogue starts a real Pi session with every profile tool", 
 		modelRuntime: runtime.modelRuntime,
 	});
 	t.after(() => session.dispose());
-	const names = session.getActiveToolNames();
-	assert.equal(names.length, 75);
-	assert.equal(names.includes("nmap"), true);
-	assert.equal(names.includes("exec"), false);
+	assert.deepEqual(session.getActiveToolNames().sort(), ["skill", "tool_search"]);
+	const deferred = session.getAllTools().filter((tool) => tool.exposure === "deferred").map((tool) => tool.name);
+	assert.equal(deferred.length, 74);
+	assert.equal(deferred.includes("exec"), false);
 	assert.match(session.systemPrompt, /<name>pentest-output-standards<\/name>/);
+});
+
+test("only tool_search and skill are declared before a search", async (t) => {
+	const { session } = await open(t);
+	assert.deepEqual(session.getActiveToolNames().sort(), ["skill", "tool_search"]);
+	const deferred = session.getAllTools().filter((tool) => tool.exposure === "deferred").map((tool) => tool.name);
+	assert.deepEqual(deferred.sort(), ["echoer"]);
+});
+
+test("tool_search loads a deferred tool for the next model call", async (t) => {
+	const { session, faux } = await open(t);
+	assert.equal(await load(session, faux, "echoer"), true);
+	const result = await call(session, faux, "echoer", { script: "printf after-search" });
+	assert.equal(result.isError, false);
+	assert.match(result.content[0].text, /after-search/);
+});
+
+test("the skill tool stays directly declared", async (t) => {
+	const { session } = await open(t);
+	assert.deepEqual(session.getAllTools().filter((tool) => tool.name === "skill").map((tool) => tool.exposure), ["direct"]);
 });
