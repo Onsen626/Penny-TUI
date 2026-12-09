@@ -2,7 +2,7 @@
   "equivalent": true,
   "catalog": {
     "tools": 46,
-    "skills": 18,
+    "skills": 17,
     "unsupported": [
       {
         "name": "clair",
@@ -392,21 +392,6 @@
             "SKILL.md"
           ],
           "sha256": "e356fd5c47ce65c9f8627f25fddffc27c8be69e8c7ee1ba74ecaec4529c46d78"
-        },
-        {
-          "name": "cyberstrike-pi-demo",
-          "path": "skills/cyberstrike-pi-demo/SKILL.md",
-          "files": [
-            "FORMS.md",
-            "REFERENCE.md",
-            "SKILL.md",
-            "assets/README.txt",
-            "references/citations.md",
-            "scripts/check-env.sh",
-            "scripts/payloads.txt",
-            "scripts/report-snippet.json"
-          ],
-          "sha256": "8d025aeca679c6cd0c3dff1165219f4f5cf75f0351e5ba821084b4ce0627e90f"
         },
         {
           "name": "pentest-agent-os",
@@ -914,21 +899,6 @@
             "SKILL.md"
           ],
           "sha256": "e356fd5c47ce65c9f8627f25fddffc27c8be69e8c7ee1ba74ecaec4529c46d78"
-        },
-        {
-          "name": "cyberstrike-pi-demo",
-          "path": "skills/cyberstrike-pi-demo/SKILL.md",
-          "files": [
-            "FORMS.md",
-            "REFERENCE.md",
-            "SKILL.md",
-            "assets/README.txt",
-            "references/citations.md",
-            "scripts/check-env.sh",
-            "scripts/payloads.txt",
-            "scripts/report-snippet.json"
-          ],
-          "sha256": "8d025aeca679c6cd0c3dff1165219f4f5cf75f0351e5ba821084b4ce0627e90f"
         },
         {
           "name": "pentest-agent-os",

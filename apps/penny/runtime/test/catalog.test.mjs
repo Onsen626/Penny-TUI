@@ -12,7 +12,7 @@ const root = join(import.meta.dirname, "..");
 test("every imported tool and Skill is registered with its content hash", async () => {
 	const catalog = await loadCatalog(root);
 	assert.equal(catalog.tools.size, 46);
-	assert.equal(catalog.skills.size, 18);
+	assert.equal(catalog.skills.size, 17);
 	// Phishing, wireless, blockchain, mobile reverse engineering and the blackboard were removed.
 	for (const name of [
 		"initial-access-phishing",
@@ -20,6 +20,7 @@ test("every imported tool and Skill is registered with its content hash", async 
 		"blockchain-contract-attack",
 		"binary-mobile-reversing",
 		"pentest-blackboard",
+		"cyberstrike-pi-demo",
 	]) {
 		assert.equal(catalog.skills.has(name), false, name);
 	}
