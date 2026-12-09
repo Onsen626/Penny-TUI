@@ -73,7 +73,7 @@ test("the role's tools are registered and skills are advertised, not inlined", a
 	const { session } = await open(t);
 	assert.deepEqual(session.getActiveToolNames().sort(), ["skill", "tool_search"]);
 	const prompt = session.systemPrompt;
-	assert.match(prompt, /Test role\./);
+	assert.match(prompt, /^Test role\./);
 	assert.match(prompt, /Authorized scope \(act only within it\): 192\.0\.2\.1/);
 	assert.match(prompt, /<name>demo<\/name>/);
 	assert.match(prompt, /Demo skill for tests/);
@@ -123,7 +123,13 @@ test("the imported catalogue starts a real Pi session with every profile tool", 
 	const deferred = session.getAllTools().filter((tool) => tool.exposure === "deferred").map((tool) => tool.name);
 	assert.equal(deferred.length, 43);
 	assert.equal(deferred.includes("exec"), false);
-	assert.match(session.systemPrompt, /<name>pentest-output-standards<\/name>/);
+	const prompt = session.systemPrompt;
+	assert.match(prompt, /^你是Penny/);
+	assert.match(prompt, /## 结束条件与停止约束/);
+	assert.match(prompt, /Authorized scope \(act only within it\): 192\.0\.2\.1/);
+	assert.ok(prompt.indexOf("你是Penny") < prompt.indexOf("你负责一次完整的授权渗透测试"));
+	assert.ok(prompt.indexOf("你负责一次完整的授权渗透测试") < prompt.indexOf("<available_skills>"));
+	assert.match(prompt, /<name>pentest-output-standards<\/name>/);
 });
 
 test("only tool_search and skill are declared before a search", async (t) => {

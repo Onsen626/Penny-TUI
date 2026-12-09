@@ -77,6 +77,10 @@
       "path": "profiles/single.json",
       "version": "1.0.0",
       "sha256": "cd25370a1817bf8ef259360981ed1d1c21e64501bd7fb415ae4841b7872b92a2",
+      "prompt": {
+        "path": "prompts/single.md",
+        "sha256": "90c50454aab5fb2235566c597fc2f1f5fc02860eda5691cec142da6da493f052"
+      },
       "roles": [
         {
           "role": "operator",
@@ -488,6 +492,7 @@
       "path": "profiles/supervisor.json",
       "version": "1.0.0",
       "sha256": "24dd2641399d6f42384cac65e57727b2b67ef0b822227e2807041b12874acddb",
+      "prompt": null,
       "roles": [
         {
           "role": "recon",

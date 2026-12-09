@@ -13,6 +13,7 @@
 | Skill 交付 | `loadSkills` + 系统提示只放名称/描述，模型按需读取 | 同：`formatSkillsForPrompt(..., "indirect")` + `skill` 工具 |
 | Skill 范围 | 23 份 | 17 份（删去钓鱼、无线、区块链、移动逆向、项目黑板、示例包） |
 | 角色 | `roles/*.yaml`、`agents/*.md` 的 `tools` 白名单 | `profiles/*.json` 的角色 `tools` 白名单，省略即全部 |
+| 单代理系统提示 | `internal/agent/default_single_system_prompt.go`（含黑板与 Shell 两段） | `prompts/single.md`，原样复制 |
 | 常驻工具 | `tool_search_always_visible_tools` | 无常驻白名单，全部走检索 |
 
 两者都不注册 Pi 内置的 `read`/`bash`/`edit`/`write`。工具参数由 YAML 的 `parameters` 生成 JSON Schema，模型侧看到的是 `short_description`，详细说明留在 YAML 里。
@@ -24,6 +25,14 @@
 - `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（3 个角色）都登记 43 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
 - 上游 23 份 Skill 中保留 17 份：删除了 `initial-access-phishing`、`wireless-hardware-attack`、`blockchain-contract-attack`、`binary-mobile-reversing`、`pentest-blackboard`、`cyberstrike-pi-demo`。索引 `pentest-agent-os` 与 `pentest-verification`、`proxy-tool-bootstrap` 中指向已删 Skill 的引用已一并删除。
 - 17 份 Skill 对所有角色可见。目录整体作为 Skill 路径，Pi 在系统提示里列出名称与描述；`skill` 工具返回 `SKILL.md` 全文、目录和随包文件清单。
+
+## 系统提示
+
+`prompts/single.md` 是 CyberStrikeAI `DefaultSingleAgentSystemPrompt()` 的**逐字节**输出（11,296 字节，5,185 字），包含授权状态、优先级、效率技巧、任务范围与执行深度、评估方法、验证要求、利用思路、思考与推理要求、表达要求、工具失败处理、结束条件与停止约束、项目黑板与漏洞记录、技能库，以及 Shell 执行指引。取自上游提交 `791d9475`，未做删改。
+
+会话按 `base → 角色提示 → 授权范围 → 安全声明 → Skill 清单` 拼接。Supervisor 还没有提示文件：CyberStrike 的 `agents/orchestrator*` 要求 `task` 子代理，等 #5 一并接入；`profiles/supervisor.json` 目前只有角色提示。
+
+`check.mjs` 把提示文件的路径与哈希写进清单，改动会被 `examples/inventory.json` 的比对发现。
 
 ## 工具检索
 
@@ -54,4 +63,5 @@ node --test apps/penny/runtime/test/*.test.mjs
 - `exec` 直接以 `shell -c command` 运行，不支持 `workdir` 之外的宿主能力。
 - CyberStrike 有常驻声明白名单（`tool_search_always_visible_tools`）与启用阈值（`tool_search_min_tools`，默认 20）；本运行时没有这两项，工具数始终超过阈值，因此始终检索。要让某几项常驻，在 `session.mjs` 里把对应工具的 `exposure` 传 `"direct"`。
 - Skill 的 `allowed-tools`、`disable-model-invocation` 等字段按 Pi 的规则处理，不参与本运行时的权限判断。
+- `prompts/single.md` 里同样要求 `upsert_project_fact`、`record_vulnerability` 等黑板工具，而本运行时没有它们；这是「原样复制」的直接代价，等 #8 补齐工具或改写提示词。
 - 幸存的 Skill 仍提到 `upsert_project_fact`、`record_vulnerability`（8 处）。这是 CyberStrike 的黑板与漏洞管理工具，本运行时没有：模型按 Skill 指示调用会得到 `unknown or disabled tool`。等接 Finding 与黑板（#8）时补齐，或届时改写 Skill 文本。按当前决定先保留原样。

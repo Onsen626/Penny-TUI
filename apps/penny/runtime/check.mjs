@@ -1,12 +1,14 @@
 // Print the tools and skills both runtime modes load, and fail when they differ.
 import { loadCatalog } from "./catalog.mjs";
 import { loadProfile } from "./profiles.mjs";
+import { loadPrompt } from "./prompt.mjs";
 
 try {
 	const catalog = await loadCatalog();
 	const profiles = [];
 	for (const mode of ["single", "supervisor"]) {
 		const profile = await loadProfile(mode, catalog);
+		const prompt = await loadPrompt(mode);
 		const loaded = new Map();
 		for (const role of profile.roles) for (const name of role.tools) loaded.set(name, catalog.tools.get(name));
 		profiles.push({
@@ -14,6 +16,7 @@ try {
 			path: profile.path,
 			version: profile.version,
 			sha256: profile.sha256,
+			prompt: prompt ? { path: prompt.path, sha256: prompt.sha256 } : null,
 			roles: profile.roles.map(({ role, tools }) => ({ role, tools })),
 			tools: [...loaded.keys()].sort().map((name) => {
 				const tool = loaded.get(name);

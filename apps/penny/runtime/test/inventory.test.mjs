@@ -54,7 +54,7 @@ test("the startup check fails when one mode loads a different tool set", async (
 			supervisor: JSON.stringify({ version: "1.0.0", roles: { recon: { prompt: "Go" } } }),
 		},
 	});
-	for (const file of ["check.mjs", "catalog.mjs", "profiles.mjs"]) {
+	for (const file of ["check.mjs", "catalog.mjs", "profiles.mjs", "prompt.mjs"]) {
 		await cp(join(root, file), join(directory, file));
 	}
 	// The copy resolves its `yaml` import through the workspace install.
