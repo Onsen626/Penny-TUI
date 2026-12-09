@@ -38,3 +38,11 @@ export function piWordmark(): string {
 	const mode = theme.getColorMode();
 	return `${foregroundAnsi(CORAL, mode)}P${RESET}${foregroundAnsi(YELLOW, mode)}i${RESET}`;
 }
+
+/** The local Penny launcher's wordmark, with colors chosen for the active theme's background. */
+export function pennyHeading(): string {
+	const dark = theme.appearance === "dark";
+	const name = theme.style("Penny", { bold: true, fg: dark ? rgbColor(187, 128, 255) : rgbColor(96, 37, 163) });
+	const version = theme.style("v0.1.0", { fg: dark ? rgbColor(216, 186, 255) : rgbColor(131, 82, 171) });
+	return `${name} ${version}`;
+}

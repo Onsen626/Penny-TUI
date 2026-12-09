@@ -19,5 +19,5 @@ if [ ! -f "$cli" ]; then
 	echo 'Build this checkout with npm run build before starting penny.' >&2
 	exit 1
 fi
-exec node "$cli" --offline --no-approve --no-session --no-tools --no-mcp --no-extensions --no-skills \
+PENNY_STARTUP_HEADER=1 exec node "$cli" --offline --no-approve --no-session --no-tools --no-mcp --no-extensions --no-skills \
 	--no-prompt-templates --no-context-files -e "$app/history.js" -e "$app/mode.js" "$@"
