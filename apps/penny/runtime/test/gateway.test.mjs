@@ -39,11 +39,11 @@ test("an unknown tool is refused", async (t) => {
 	assert.deepEqual(await call("missing", {}), { content: "unknown or disabled tool: missing", isError: true });
 });
 
-test("a failing command reports its exit code", async (t) => {
+test("a failing command reports its exit code and its own output", async (t) => {
 	const { call } = await gateway(t);
 	const reply = await call("echoer", { script: "printf no; exit 3" });
 	assert.equal(reply.isError, true);
-	assert.equal(reply.content, "exited with code 3");
+	assert.equal(reply.content, "exited with code 3\nno");
 });
 
 test("a declared allowed exit code counts as success", async (t) => {

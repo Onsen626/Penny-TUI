@@ -34,7 +34,6 @@ export function createGateway({ tools, skills, root = import.meta.dirname, cwd, 
 				if (error instanceof ToolInputError) return { content: error.message, isError: true };
 				throw error;
 			}
-			if (!argv.length) return { content: `${name} has no command arguments`, isError: true };
 			const result = await runCommand({
 				command: tool.command,
 				argv,
@@ -67,7 +66,13 @@ function reply(command, allowedExitCodes, executionId, result, timeoutMs) {
 		return { content: `timed out after ${seconds}s${preview}`, isError: true, executionId };
 	}
 	if (result.exitCode !== 0 && !allowedExitCodes.includes(result.exitCode)) {
-		return { content: `exited with code ${result.exitCode}${preview}`, isError: true, executionId };
+		// The model needs the command's own output to tell a bad argument from a missing service.
+		const output = result.output.trim();
+		return {
+			content: `exited with code ${result.exitCode}${preview}${output ? `\n${output}` : ""}`,
+			isError: true,
+			executionId,
+		};
 	}
 	return {
 		content: `${result.output}${preview}\n[Execution receipt: ${executionId}]`,
