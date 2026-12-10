@@ -29,13 +29,12 @@ for (const [appearance, cols] of [
 			log_file -a $env(HOME)/screen
 			spawn -noecho $env(LAUNCHER)
 			expect {
-				-ex "Supervisor" {}
+				-ex "v0.1.0" {}
 				timeout {exit 2}
 				eof {exit 3}
 			}
-			log_file
-			send -- "\\033"
 			after 250
+			log_file
 			send -- "/quit"
 			after 150
 			send -- "\\r"
@@ -63,7 +62,7 @@ for (const [appearance, cols] of [
 			},
 		);
 		assert.ifError(child.error);
-		assert.equal(child.status, 0, child.stderr || `launcher did not reach the mode menu or quit: ${child.status}`);
+		assert.equal(child.status, 0, child.stderr || `launcher did not show the startup heading or quit: ${child.status}`);
 		const term = new xterm.Terminal({ cols, rows: 50, allowProposedApi: true });
 		await new Promise((done) => term.write(readFileSync(join(home, "screen")), done));
 		const buffer = term.buffer.active;

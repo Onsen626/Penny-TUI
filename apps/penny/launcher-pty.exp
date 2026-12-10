@@ -19,89 +19,53 @@ proc see {label} {
 		eof {error "Exited before: $label; last output: $expect_out(buffer)"}
 	}
 }
-spawn -noecho env -i HOME=$home PATH=$env(PATH) TERM=$env(TERM) PI_NO_LOCAL_LLM=1 AWS_EC2_METADATA_DISABLED=true $launcher
-see "Single"
-see "Supervisor"
-puts "PASS: startup offers Single and Supervisor"
 proc enter {value} {
 	send -- $value
 	after 120
 	send -- "\r"
 }
-set f [open "source notes.txt" w]
-puts $f "Library opens at nine.\nOpening time: 09:00"
-close $f
-send -- "\r"
-see "Task description"
-enter "Review library hours"
-see "Local file"
-enter "source notes.txt"
-see "Additional local file"
-enter ""
-proc receipt {} {
-	expect {
-		-re {Run ID: (run-[a-f0-9-]{36})} {return $expect_out(1,string)}
-		timeout {error "No Run ID in the terminal"}
-		eof {error "Terminal exited without a Run ID"}
+# Create prior-run fixtures without asking the launcher to start new reviews.
+set project [pwd]
+cd $repo
+lassign [exec node --input-type=module -e {
+	import { writeFileSync, unlinkSync } from "node:fs";
+	import { join } from "node:path";
+	import { singleRun } from "./apps/penny/single.mjs";
+	import { reviewDocuments } from "./apps/penny/document-review.mjs";
+	const [store, project] = process.argv.slice(1);
+	function source(name, text) {
+		const file = join(project, name);
+		writeFileSync(file, text);
+		return file;
 	}
+	const first = source("source notes.txt", "Library opens at nine.\nOpening time: 09:00");
+	const second = source("second.txt", "TODO: confirm the time.\nOpening time: 09:00");
+	const notice = source("notice.txt", "Opening time: 09:00");
+	const minutes = source("minutes.txt", "Meeting minutes\nOpening time: 10:00");
+	const single = await singleRun(store, [first], "Review library hours");
+	const supervisor = await reviewDocuments(store, [first, second], "Proofread two notices");
+	const disputed = await reviewDocuments(store, [notice, minutes], "Resolve opening time discrepancy");
+	for (const file of [first, second, notice, minutes]) unlinkSync(file);
+	console.log(single.runId, supervisor.runId, disputed.runId);
+} $store $project] single supervisor disputed
+cd $project
+spawn -noecho env -i HOME=$home PATH=$env(PATH) TERM=$env(TERM) PI_NO_LOCAL_LLM=1 AWS_EC2_METADATA_DISABLED=true $launcher
+expect {
+	-ex "Penny document review" {error "Document review menu intercepted Pi startup"}
+	-ex "v0.1.0" {}
+	timeout {error "Timed out waiting for the Penny title"}
+	eof {error "Penny exited before opening the editor"}
 }
-set single [receipt]
-see "report_written"
-see {Line 1: "Library opens at nine."}
-puts "PASS: Single task produced its own quoted report"
-enter "/penny-mode"
-see "Penny document review"
+enter "/penny-history"
+expect {
+	-ex "Penny document review" {error "Document review menu intercepted Pi startup"}
+	-ex "Saved Penny runs" {}
+	timeout {error "The initial Pi editor did not accept /penny-history"}
+	eof {error "Penny exited before opening history"}
+}
 send -- "\033"
-see "Cancelled"
-see "/penny-mode"
-enter "Just a chat message"
-after 500
-if {[llength [glob -nocomplain -directory $store run-*]] != 1} {error "Chat or cancellation created a review"}
-enter "/penny-mode"
-see "Penny document review"
-puts "PASS: cancel returns to the editor; chat creates no Run; /penny-mode reopens"
-set f [open second.txt w]
-puts $f "TODO: confirm the time.\nOpening time: 09:00"
-close $f
-send -- "\033\[B"
-after 100
-send -- "\r"
-see "Task description"
-enter "Proofread two notices"
-see "Local file 1 of 2"
-enter "source notes.txt"
-see "Local file 2 of 2"
-enter "second.txt"
-set supervisor [receipt]
-while {$supervisor eq $single} {set supervisor [receipt]}
-see "review_completed"
-see "Reviewed: 2"
-see "Unresolved: 1"
-puts "PASS: Supervisor reviewed both documents and flagged one unresolved item"
-see "Evidence review: not needed"
-puts "PASS: matching source lines skipped the additional review ($supervisor)"
-# A different pair shares a named field and disagrees. Only this pair needs the evidence reviewer.
-set f [open "notice.txt" w]
-puts $f "Opening time: 09:00"
-close $f
-set f [open "minutes.txt" w]
-puts $f "Meeting minutes\nOpening time: 10:00"
-close $f
-enter "/penny-mode"
-see "Penny document review"
-send -- "\033\[B"
-after 100
-send -- "\r"
-see "Task description"
-enter "Resolve opening time discrepancy"
-see "Local file 1 of 2"
-enter "notice.txt"
-see "Local file 2 of 2"
-enter "minutes.txt"
-set disputed [receipt]
-while {$disputed eq $single || $disputed eq $supervisor} {set disputed [receipt]}
-see {Opening time: conflicting values "09:00" / "10:00"}
-file delete "source notes.txt" second.txt notice.txt minutes.txt
+after 300
+puts "PASS: opened the native Pi editor without a document review menu"
 foreach {id role evidence} [list $single "Single reviewer:" {Library opens at nine.} $supervisor "Supervisor:" "Proofread two notices"] {
 	enter "/penny-history $id"
 	see "Tasks in $id"

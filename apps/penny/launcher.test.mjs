@@ -55,11 +55,11 @@ test("uninstall removes only this checkout's link and preserves the archive", (t
 	assert.equal(readFileSync(path, "utf8"), "another program");
 });
 
-test("penny --help explains both modes and exits without a terminal", () => {
+test("penny --help describes direct terminal startup and retained commands", () => {
 	const result = spawnSync(launcher, ["--help"], { cwd: tmpdir(), encoding: "utf8", timeout: 5000 });
 	assert.ifError(result.error);
 	assert.equal(result.status, 0);
-	assert.match(result.stdout, /Single/);
-	assert.match(result.stdout, /Supervisor/);
+	assert.match(result.stdout, /Open the Pi terminal directly/);
+	assert.doesNotMatch(result.stdout, /Single|Supervisor|penny-mode/);
 	assert.match(result.stdout, /\/penny-history/);
 });
