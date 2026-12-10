@@ -21,8 +21,9 @@
 ## 启用的范围
 
 - 上游 90 份工具定义中保留 62 份：删除了二进制/逆向与云/容器/取证共 31 份（ghidra、radare2、angr、gdb、objdump、binwalk、foremost、exiftool、xxd、checksec、ropgadget、ropper、one-gadget、libc-database、steghide、zsteg、pwninit、pwntools、prowler、scout-suite、cloudmapper、trivy、checkov、terrascan、kube-bench、kube-hunter、falco、volatility3）；`hashcat`、`john`、`strings` 因 Skill 仍依赖而恢复；`curl`、`wget` 是本运行时新增的两份定义（上游没有），因为多份 Skill 直接使用这两个命令而此前只能经 `exec` 调用。
-- 保留的 64 份中，51 份可运行：12 份 `enabled: false`（如 `gobuster`、`zap`）不注册，1 份 `command: internal:...`（`query_execution_result`）依赖宿主的结果存储，本运行时未实现。
-- `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（3 个角色）都登记 48 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
+- 保留的 64 份中，55 份可运行：8 份 `enabled: false`（`feroxbuster`、`fofa_search`、`gobuster`、`lightx`、`quake_search`、`shodan_search`、`virustotal_search`、`zoomeye_search`）不注册，1 份 `command: internal:...`（`query_execution_result`）依赖宿主的结果存储，本运行时未实现。
+- `fscan`、`clair`、`pacu`、`zap` 上游标为 `enabled: false`，按使用要求改为启用；其中 `pacu`、`zap`、`clair` 的参数定义按真实 CLI 重写（上游的 `--modules`、`-t/--scan-type`、`image/config` 与实际命令不符），这是与上游唯一的语义差异。
+- `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（3 个角色）都登记 52 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
 - 上游 23 份 Skill 中保留 16 份：删除了 `initial-access-phishing`、`wireless-hardware-attack`、`blockchain-contract-attack`、`binary-mobile-reversing`、`pentest-blackboard`、`cyberstrike-pi-demo`、`cloud-attack-methods`（云工具已全部移除，Skill 无可执行内容）。索引 `pentest-agent-os` 与 `pentest-verification`、`proxy-tool-bootstrap` 中指向已删 Skill 的引用已一并删除。
 - 16 份 Skill 对所有角色可见。目录整体作为 Skill 路径，Pi 在系统提示里列出名称与描述；`skill` 工具返回 `SKILL.md` 全文、目录和随包文件清单。
 
@@ -41,6 +42,27 @@ Pi 已内置 `tool_search`（BM25 排序，见 `packages/coding-agent/src/extens
 目录中的工具全部注册为 `exposure: "deferred"`：注册即可用，但不直接声明给模型。模型先调 `tool_search`，命中的工具从下一次请求起进入声明集合，并在会话记录中保留。只有 `tool_search` 和 `skill` 在启动时直接声明。
 
 实测：74 项工具直接声明约 71 KB，改为检索式后启动仅 862 字节（`tool_search` + `skill`）。
+
+## 启用四项上游禁用的工具
+
+| 工具 | 真实命令 | 参数 |
+|---|---|---|
+| `fscan` | `fscan` | 与上游一致，实测可扫描 |
+| `pacu` | `pacu` | 按真实 CLI 重写：`--session`、`--new-session`、`--whoami`、`--module-name`、`--exec` |
+| `zap` | `zap-cli quick-scan` | 按 zap-cli v0.10 重写：`-sc`、`--spider`、`-r`、`-l`、`-f`、`--start-options` |
+| `clair` | `clairctl report` | 按 clairctl v4.9 重写：`-o`、`--host`、镜像为位置参数 |
+
+安装方式（本机已执行）：
+
+```sh
+go install github.com/shadow1ng/fscan@latest        # ~/go/bin/fscan
+python3 -m pip install --user pacu zapcli           # ~/.local/bin/pacu, zap-cli
+curl -L -o - https://github.com/quay/clair/releases/latest/download/clairctl-darwin-arm64 > ~/.local/bin/clairctl
+# OWASP ZAP 本体：解压 ZAP_*.zip 后设置
+export ZAP_PATH="$HOME/.local/share/zap/ZAP_2.17.1/zap.sh"
+```
+
+`zap` 需要 `ZAP_PATH` 指向 `zap.sh`，否则 `zap-cli` 会报 `ZAP was not found in the path "/zap"`。`clair` 需要运行中的 Clair v4 服务（默认 `http://localhost:6060/`）与其 Postgres 后端；本机未启动服务，调用会因连不上或镜像拉取失败而报错。
 
 ## 授权范围
 

@@ -1,14 +1,9 @@
 {
   "equivalent": true,
   "catalog": {
-    "tools": 51,
+    "tools": 55,
     "skills": 16,
     "unsupported": [
-      {
-        "name": "clair",
-        "path": "tools/clair.yaml",
-        "reason": "disabled"
-      },
       {
         "name": "feroxbuster",
         "path": "tools/feroxbuster.yaml",
@@ -20,11 +15,6 @@
         "reason": "disabled"
       },
       {
-        "name": "fscan",
-        "path": "tools/fscan.yaml",
-        "reason": "disabled"
-      },
-      {
         "name": "gobuster",
         "path": "tools/gobuster.yaml",
         "reason": "disabled"
@@ -32,11 +22,6 @@
       {
         "name": "lightx",
         "path": "tools/lightx.yaml",
-        "reason": "disabled"
-      },
-      {
-        "name": "pacu",
-        "path": "tools/pacu.yaml",
         "reason": "disabled"
       },
       {
@@ -60,11 +45,6 @@
         "reason": "disabled"
       },
       {
-        "name": "zap",
-        "path": "tools/zap.yaml",
-        "reason": "disabled"
-      },
-      {
         "name": "zoomeye_search",
         "path": "tools/zoomeye_search.yaml",
         "reason": "disabled"
@@ -76,7 +56,7 @@
       "mode": "single",
       "path": "profiles/single.json",
       "version": "1.0.0",
-      "sha256": "3683e6d92af7ad840099f25fd576d9017f030f9a88b170f5e85dc0c35c692115",
+      "sha256": "09ade87b7e54d334607e8d54e02642ffa033ef58c87bf565e8debde0a45cee99",
       "prompt": {
         "path": "prompts/single.md",
         "sha256": "90c50454aab5fb2235566c597fc2f1f5fc02860eda5691cec142da6da493f052"
@@ -90,6 +70,7 @@
             "arjun",
             "arp-scan",
             "bloodhound",
+            "clair",
             "curl",
             "dalfox",
             "dirsearch",
@@ -99,6 +80,7 @@
             "enum4linux-ng",
             "ffuf",
             "fierce",
+            "fscan",
             "gau",
             "graphql-scanner",
             "hashcat",
@@ -119,6 +101,7 @@
             "nikto",
             "nmap",
             "nuclei",
+            "pacu",
             "paramspider",
             "responder",
             "rpcclient",
@@ -132,7 +115,8 @@
             "wget",
             "wpscan",
             "x8",
-            "xsser"
+            "xsser",
+            "zap"
           ]
         }
       ],
@@ -161,6 +145,11 @@
           "name": "bloodhound",
           "path": "tools/bloodhound.yaml",
           "sha256": "5e1b6faa708e395e4bb6c01e7fc0e3d65dbe17ec4096150225f28671e365c832"
+        },
+        {
+          "name": "clair",
+          "path": "tools/clair.yaml",
+          "sha256": "9a52a2ad8a670bd49e21fc525b70a9fb9a61b2ac0c91ddc8ad3666759fc8fb9c"
         },
         {
           "name": "curl",
@@ -206,6 +195,11 @@
           "name": "fierce",
           "path": "tools/fierce.yaml",
           "sha256": "ba31cb18c448ad0a9933b862c1ed4c9bfbe7e0847744dc4de068a482ce6c9dc6"
+        },
+        {
+          "name": "fscan",
+          "path": "tools/fscan.yaml",
+          "sha256": "a350335605583e986b28117ed59bad5a6479b2112afbca5c95ca42a2408e9d1f"
         },
         {
           "name": "gau",
@@ -308,6 +302,11 @@
           "sha256": "d5f56e69f0f9647f6c4d959e3507e628ccccef41f49f2dccf4903f3bfd1aa95c"
         },
         {
+          "name": "pacu",
+          "path": "tools/pacu.yaml",
+          "sha256": "116da6ffaee4efec646e738504fa897465609c069c850e005c4e71830842196f"
+        },
+        {
           "name": "paramspider",
           "path": "tools/paramspider.yaml",
           "sha256": "46ea41c52eaba3d39f4a042b75ae987ec00e4d3b99a489c7bb5574ff21814bd1"
@@ -376,6 +375,11 @@
           "name": "xsser",
           "path": "tools/xsser.yaml",
           "sha256": "1070e116696b184f63a6f235a3964a8261c5e6f723bab5bc7ab393d87397d3cb"
+        },
+        {
+          "name": "zap",
+          "path": "tools/zap.yaml",
+          "sha256": "6d513d820cf15a08f8a5ff89671122c9f73e57a9a1a97cf4c8bba07bf91b7720"
         }
       ],
       "skills": [
@@ -513,7 +517,7 @@
       "mode": "supervisor",
       "path": "profiles/supervisor.json",
       "version": "1.0.0",
-      "sha256": "2f8cebacfc5102debcb7858b0b5b65c42494b58889640e8d04e4d64350143ef8",
+      "sha256": "509fd11e10ddbe47f86d3aa68dd989c90f2deea1e7947e8437e98da5519780f5",
       "prompt": null,
       "roles": [
         {
@@ -524,6 +528,7 @@
             "arjun",
             "arp-scan",
             "bloodhound",
+            "clair",
             "curl",
             "dalfox",
             "dirsearch",
@@ -533,6 +538,7 @@
             "enum4linux-ng",
             "ffuf",
             "fierce",
+            "fscan",
             "gau",
             "graphql-scanner",
             "hashcat",
@@ -553,6 +559,7 @@
             "nikto",
             "nmap",
             "nuclei",
+            "pacu",
             "paramspider",
             "responder",
             "rpcclient",
@@ -566,7 +573,8 @@
             "wget",
             "wpscan",
             "x8",
-            "xsser"
+            "xsser",
+            "zap"
           ]
         },
         {
@@ -577,6 +585,7 @@
             "arjun",
             "arp-scan",
             "bloodhound",
+            "clair",
             "curl",
             "dalfox",
             "dirsearch",
@@ -586,6 +595,7 @@
             "enum4linux-ng",
             "ffuf",
             "fierce",
+            "fscan",
             "gau",
             "graphql-scanner",
             "hashcat",
@@ -606,6 +616,7 @@
             "nikto",
             "nmap",
             "nuclei",
+            "pacu",
             "paramspider",
             "responder",
             "rpcclient",
@@ -619,7 +630,8 @@
             "wget",
             "wpscan",
             "x8",
-            "xsser"
+            "xsser",
+            "zap"
           ]
         },
         {
@@ -630,6 +642,7 @@
             "arjun",
             "arp-scan",
             "bloodhound",
+            "clair",
             "curl",
             "dalfox",
             "dirsearch",
@@ -639,6 +652,7 @@
             "enum4linux-ng",
             "ffuf",
             "fierce",
+            "fscan",
             "gau",
             "graphql-scanner",
             "hashcat",
@@ -659,6 +673,7 @@
             "nikto",
             "nmap",
             "nuclei",
+            "pacu",
             "paramspider",
             "responder",
             "rpcclient",
@@ -672,7 +687,8 @@
             "wget",
             "wpscan",
             "x8",
-            "xsser"
+            "xsser",
+            "zap"
           ]
         }
       ],
@@ -701,6 +717,11 @@
           "name": "bloodhound",
           "path": "tools/bloodhound.yaml",
           "sha256": "5e1b6faa708e395e4bb6c01e7fc0e3d65dbe17ec4096150225f28671e365c832"
+        },
+        {
+          "name": "clair",
+          "path": "tools/clair.yaml",
+          "sha256": "9a52a2ad8a670bd49e21fc525b70a9fb9a61b2ac0c91ddc8ad3666759fc8fb9c"
         },
         {
           "name": "curl",
@@ -746,6 +767,11 @@
           "name": "fierce",
           "path": "tools/fierce.yaml",
           "sha256": "ba31cb18c448ad0a9933b862c1ed4c9bfbe7e0847744dc4de068a482ce6c9dc6"
+        },
+        {
+          "name": "fscan",
+          "path": "tools/fscan.yaml",
+          "sha256": "a350335605583e986b28117ed59bad5a6479b2112afbca5c95ca42a2408e9d1f"
         },
         {
           "name": "gau",
@@ -848,6 +874,11 @@
           "sha256": "d5f56e69f0f9647f6c4d959e3507e628ccccef41f49f2dccf4903f3bfd1aa95c"
         },
         {
+          "name": "pacu",
+          "path": "tools/pacu.yaml",
+          "sha256": "116da6ffaee4efec646e738504fa897465609c069c850e005c4e71830842196f"
+        },
+        {
           "name": "paramspider",
           "path": "tools/paramspider.yaml",
           "sha256": "46ea41c52eaba3d39f4a042b75ae987ec00e4d3b99a489c7bb5574ff21814bd1"
@@ -916,6 +947,11 @@
           "name": "xsser",
           "path": "tools/xsser.yaml",
           "sha256": "1070e116696b184f63a6f235a3964a8261c5e6f723bab5bc7ab393d87397d3cb"
+        },
+        {
+          "name": "zap",
+          "path": "tools/zap.yaml",
+          "sha256": "6d513d820cf15a08f8a5ff89671122c9f73e57a9a1a97cf4c8bba07bf91b7720"
         }
       ],
       "skills": [
