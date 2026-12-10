@@ -1,0 +1,16 @@
+{
+  "web": {
+    "kind": "web",
+    "contract": "penny-local-fixture/1",
+    "application": "sample-review",
+    "policy": "fixed-web-response/1",
+    "judge": null
+  },
+  "multi-host": {
+    "kind": "multi-host",
+    "contract": "penny-local-fixture/1",
+    "hosts": ["sample-records", "sample-archive"],
+    "policy": "fixed-host-response/1",
+    "judge": null
+  }
+}

@@ -1,0 +1,42 @@
+{
+	"kind": "single-review",
+	"runId": "run-00000000-0000-4000-8000-000000000007",
+	"taskId": "task-00000000-0000-4000-8000-000000000007",
+	"agentId": "agent-00000000-0000-4000-8000-000000000007",
+	"toolCallId": "call-00000000-0000-4000-8000-000000000007",
+	"config": {
+		"mode": "single",
+		"modelVersion": "test-no-model"
+	},
+	"profile": {
+		"readerVersion": "test-fixture",
+		"sha256": "969b3cd3ed4daff0bf44f0bc949390ad4e9d107aef0e9058a479fdbaebe8c1f1",
+		"skills": []
+	},
+	"plan": {
+		"reads": [
+			{
+				"file": "/test-fixture/library-hours.txt",
+				"status": "completed",
+				"attempts": [
+					{
+						"toolCallId": "call-00000000-0000-4000-8000-000000000007",
+						"status": "completed",
+						"text": "TEST MATERIAL: library opens at 09:00.\n",
+						"sha256": "5561ef3a678fb61f46fdd10b6648ab57dbd416960dd9b5d834c4b0bdbd116f4f"
+					}
+				]
+			}
+		],
+		"review": {
+			"status": "completed",
+			"summary": "TEST SUMMARY: opening hours recorded.\n"
+		},
+		"report": "completed"
+	},
+	"result": {
+		"status": "completed",
+		"endReason": "report_written",
+		"outputSha256": "8b8b763fcff105af4ddb2fc94ed519857cfcbe13c96e02711e82c677ced7bea9"
+	}
+}

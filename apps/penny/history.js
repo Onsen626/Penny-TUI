@@ -1,0 +1,160 @@
+// Read-only browser for the local records created by the Penny CLI.
+import { readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { isRunId, showRun } from "./records.mjs";
+
+export function runStore(pi, ctx) {
+	return resolve(ctx.cwd, pi.getFlag("penny-store") ?? join(homedir(), ".penny", "runs"));
+}
+
+export default function history(pi) {
+	pi.registerFlag("penny-store", { type: "string", description: "Local Penny run directory (same as CLI --store)" });
+	pi.registerCommand("penny-history", {
+		description: "Inspect saved Penny output: /penny-history [Run ID]",
+		handler: (args, ctx) => {
+			if (ctx.mode !== "tui") throw new Error("Penny history requires the interactive terminal");
+			return browseRuns(runStore(pi, ctx), args, ctx.ui, inspectRun);
+		},
+	});
+}
+
+export async function browseRuns(store, args, ui, inspect) {
+	const id = args.trim();
+	if (id) {
+		if (!isRunId(id)) return ui.notify("Expected one Run ID from start", "error");
+		await inspect(store, id, ui);
+		return;
+	}
+	let ids;
+	try {
+		ids = readdirSync(store).filter(isRunId).sort();
+	} catch (error) {
+		if (error.code !== "ENOENT") return ui.notify(`io_error: ${displayText(error.message)}`, "error");
+		ids = [];
+	}
+	if (!ids.length) return ui.notify("No saved Penny runs in this directory", "info");
+	for (;;) {
+		const runId = await ui.select("Saved Penny runs", ids);
+		if (!runId) return;
+		await inspect(store, runId, ui);
+	}
+}
+
+async function inspectRun(store, runId, ui) {
+	let saved;
+	try {
+		saved = showRun(store, runId);
+	} catch (error) {
+		ui.notify(`io_error: ${displayText(error.message)}`, "error");
+		return;
+	}
+	const { record } = saved;
+	if (!record) {
+		ui.notify(`${saved.state}: ${displayText(saved.location)}`, "warning");
+		return;
+	}
+	const outcome = `${record.result.status} / ${record.result.endReason}`;
+	const state = saved.state === "available" ? saved.output.state : saved.state;
+	const header = [runId, record.taskId, record.toolCallId, outcome, `Output: ${state}`].join("\n");
+	const views = recordedViews(saved);
+	const labels = [...views.keys()];
+	while (await ui.select(`Tasks in ${runId} · ${outcome}`, [record.taskId])) {
+		for (;;) {
+			const selected = await ui.select(`Recorded agents for ${record.taskId}`, labels);
+			if (!selected) break;
+			const renderBody = views.get(selected);
+			await showText(ui, displayText(`${header}\n${selected}\n\n${renderBody()}`));
+		}
+	}
+}
+
+function recordedViews(saved) {
+	const { record } = saved;
+	const views = new Map();
+	if (record.config.kind === "document-review") {
+		const supervisor = `Supervisor: ${record.agentId}`;
+		if (saved.state !== "available") return views.set(supervisor, () => saved.location);
+		const report = saved.output.report;
+		views.set(supervisor, () => JSON.stringify(report, null, 2));
+		const handoffs = report.evidenceReview?.state === "reviewed" ? [...report.handoffs, report.evidenceReview] : report.handoffs;
+		for (const handoff of handoffs) {
+			const { role, agentId } = handoff.assignment.reviewer;
+			views.set(displayText(`${role}: ${agentId}`), () => JSON.stringify(handoff === report.evidenceReview
+				? { reply: handoff.reply, assignment: handoff.assignment, method: handoff.method } : handoff, null, 2));
+		}
+		return views;
+	}
+	const single = record.kind === "single-review";
+	return views.set(`${single ? "Single reviewer" : "Offline reader"}: ${record.agentId}`, () => {
+		if (saved.state !== "available") return saved.location;
+		if (saved.output.state === "available") return saved.output.text;
+		return record.result.detail ?? (single ? record.plan.review.detail : undefined) ?? "";
+	});
+}
+
+// A saved terminal sequence is evidence to display literally, never terminal input.
+export function displayText(text) {
+	return text.replace(/\p{Cc}/gu, (c) => (c === "\n" ? c : `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`));
+}
+
+// Preserve indentation and trailing spaces across soft wraps, including lines made entirely of spaces.
+function wrapEvidence(text, width) {
+	const rows = [];
+	const graphemes = new Intl.Segmenter();
+	for (const line of text.split("\n")) {
+		let start = 0;
+		if (visibleWidth(line) > width) {
+			let cells = 0;
+			for (const { index, segment } of graphemes.segment(line)) {
+				const size = visibleWidth(segment);
+				if (cells + size > width && index > start) {
+					rows.push(line.slice(start, index));
+					start = index;
+					cells = 0;
+				}
+				cells += size;
+			}
+		}
+		rows.push(line.slice(start));
+	}
+	return rows;
+}
+
+export async function showText(ui, text) {
+	await ui.custom(
+		(tui, _theme, kb, done) => {
+			let lastWidth;
+			let lines = [];
+			let top = 0;
+			let height = 1;
+			const hint = ["pageUp", "pageDown", "cancel"].map((action) => kb.getKeys(`tui.select.${action}`)[0]).join("/");
+			return {
+				invalidate() {
+					lastWidth = undefined;
+				},
+				render(width) {
+					if (width !== lastWidth) {
+						lines = wrapEvidence(text, width);
+						lastWidth = width;
+					}
+					height = Math.max(1, tui.terminal.rows - 3);
+					top = Math.max(0, Math.min(top, lines.length - height));
+					const end = Math.min(lines.length, top + height);
+					return [...lines.slice(top, end), truncateToWidth(`Rows ${top + 1}-${end}/${lines.length} · ${hint}`, width)];
+				},
+				handleInput(data) {
+					if (kb.matches(data, "tui.select.cancel")) return done();
+					if (kb.matches(data, "tui.select.pageDown")) top += height;
+					else if (kb.matches(data, "tui.select.pageUp")) top -= height;
+					else if (kb.matches(data, "tui.select.down")) top++;
+					else if (kb.matches(data, "tui.select.up")) top--;
+					else return;
+					tui.requestRender();
+				},
+			};
+		},
+		{ overlay: true, overlayOptions: { width: "100%" } },
+	);
+}

@@ -1,0 +1,191 @@
+#!/usr/bin/expect -f
+# Run against the installed command or an absolute checkout launcher. Keep the fixture for inspection.
+set timeout 15
+set launcher [expr {$argc ? [lindex $argv 0] : "penny"}]
+set repo [file normalize [file join [file dirname [info script]] ../..]]
+set home [exec mktemp -d]
+file mkdir [file join $home project .pi extensions]
+cd [file join $home project]
+set store [file join $home .penny runs]
+set env(TERM) xterm-256color
+set stty_init "rows 40 columns 140"
+log_user 0
+log_file -a [file join $home terminal.log]
+puts "Fixture: $home"
+proc see {label} {
+	expect {
+		-ex $label {}
+		timeout {error "Timed out waiting for: $label"}
+		eof {error "Exited before: $label; last output: $expect_out(buffer)"}
+	}
+}
+proc enter {value} {
+	send -- $value
+	after 120
+	send -- "\r"
+}
+# Create prior-run fixtures without asking the launcher to start new reviews.
+set project [pwd]
+cd $repo
+lassign [exec node --input-type=module -e {
+	import { writeFileSync, unlinkSync } from "node:fs";
+	import { join } from "node:path";
+	import { singleRun } from "./apps/penny/single.mjs";
+	import { reviewDocuments } from "./apps/penny/document-review.mjs";
+	const [store, project] = process.argv.slice(1);
+	function source(name, text) {
+		const file = join(project, name);
+		writeFileSync(file, text);
+		return file;
+	}
+	const first = source("source notes.txt", "Library opens at nine.\nOpening time: 09:00");
+	const second = source("second.txt", "TODO: confirm the time.\nOpening time: 09:00");
+	const notice = source("notice.txt", "Opening time: 09:00");
+	const minutes = source("minutes.txt", "Meeting minutes\nOpening time: 10:00");
+	const single = await singleRun(store, [first], "Review library hours");
+	const supervisor = await reviewDocuments(store, [first, second], "Proofread two notices");
+	const disputed = await reviewDocuments(store, [notice, minutes], "Resolve opening time discrepancy");
+	for (const file of [first, second, notice, minutes]) unlinkSync(file);
+	console.log(single.runId, supervisor.runId, disputed.runId);
+} $store $project] single supervisor disputed
+cd $project
+spawn -noecho env -i HOME=$home PATH=$env(PATH) TERM=$env(TERM) PI_NO_LOCAL_LLM=1 AWS_EC2_METADATA_DISABLED=true $launcher
+expect {
+	-ex "Penny document review" {error "Document review menu intercepted Pi startup"}
+	-ex "v0.1.0" {}
+	timeout {error "Timed out waiting for the Penny title"}
+	eof {error "Penny exited before opening the editor"}
+}
+enter "/penny-history"
+expect {
+	-ex "Penny document review" {error "Document review menu intercepted Pi startup"}
+	-ex "Saved Penny runs" {}
+	timeout {error "The initial Pi editor did not accept /penny-history"}
+	eof {error "Penny exited before opening history"}
+}
+send -- "\033"
+after 300
+puts "PASS: opened the native Pi editor without a document review menu"
+foreach {id role evidence} [list $single "Single reviewer:" {Library opens at nine.} $supervisor "Supervisor:" "Proofread two notices"] {
+	enter "/penny-history $id"
+	see "Tasks in $id"
+	send -- "\r"
+	see $role
+	send -- "\r"
+	see "Output: available"
+	see $evidence
+	see "Rows "
+	send -- "\033"
+	see "Recorded agents for"
+	send -- "\033"
+	see "Tasks in $id"
+	send -- "\033"
+	after 300
+	puts "PASS: /penny-history $id opened archived $role $evidence"
+	set export [exec node --disable-warning=ExperimentalWarning [file join $repo apps/penny/findings-cli.mjs] export $id --store $store]
+	if {[string first $id $export] < 0 || [string first "evidenceId" $export] < 0} {error "Missing exported evidence for $id"}
+}
+enter "/finding $supervisor"
+see "No saved Findings for $supervisor"
+set reviewCli [file join $repo apps/penny/findings-cli.mjs]
+set draft [file join $repo apps/penny/examples/finding.json]
+set receipt [exec node --disable-warning=ExperimentalWarning $reviewCli submit $supervisor --store $store --request tui-test --file $draft]
+if {![regexp {finding-[a-f0-9-]{36}} $receipt findingId]} {error "Finding registration returned no ID"}
+set evidenceId "call-[string range $supervisor 4 end]#/handoffs/1/reply/citations/0/quote"
+set revised [open revised.json w]
+puts $revised [format {{
+	"title": "Retention period missing from the local review notes",
+	"description": "The reviewer has not found a retention period for exported records.",
+	"impact": "Records might be kept beyond the required period.",
+	"location": "Retention section of the sample review notes",
+	"severity": "low",
+	"proof": "unconfirmed",
+	"assessmentSource": "Local document review",
+	"evidence": ["%s"],
+	"affectedVersions": ["Library notes v2"],
+	"prerequisites": "Use the archived sample notes.",
+	"verificationSummary": "Check whether the sample states a retention period.",
+	"remediation": "Document the retention period.",
+	"retest": "Read the updated policy."
+}} $evidenceId]
+close $revised
+exec node --disable-warning=ExperimentalWarning $reviewCli revise $supervisor $findingId --store $store --request tui-test-v2 --file revised.json
+set before [exec node --disable-warning=ExperimentalWarning $reviewCli export $supervisor --store $store]
+enter "/finding $supervisor"
+see "Findings in $supervisor"
+see {[low / unconfirmed] Retention period missing from the local review notes}
+send -- "\r"
+see "报告正文"
+see "证据 1"
+see "历史修订 v1"
+send -- "\r"
+see $findingId
+see {提交方式：offline_import}
+see {The reviewer has not found a retention period for exported records.}
+see {影响版本}
+see {Library notes v2}
+see {修复建议}
+see {Document the retention period.}
+see {Read the updated policy.}
+send -- "\033"
+see "报告正文"
+send -- "\033\[B"
+after 100
+send -- "\r"
+see "证据编号："
+see "TODO: confirm the time."
+send -- "\033"
+see "报告正文"
+for {set i 0} {$i < 2} {incr i} {
+	send -- "\033\[B"
+	after 100
+}
+send -- "\r"
+see "Finding v1"
+send -- "\r"
+see "影响版本"
+see "未记录"
+see "没有归档证据"
+see {Request the current retention policy.}
+send -- "\033"
+see "Finding v1"
+send -- "\033"
+see "Finding v2"
+send -- "\033"
+see "Findings in $supervisor"
+send -- "\033"
+after 300
+set after [exec node --disable-warning=ExperimentalWarning $reviewCli export $supervisor --store $store]
+if {$before ne $after} {error "Finding view changed the report"}
+enter "/finding"
+see "Saved Penny runs"
+send -- "\033"
+after 300
+puts "PASS: /finding shows report sections, archived evidence, historical revision, and leaves export unchanged"
+enter "/penny-history $disputed"
+see "Tasks in $disputed"
+send -- "\r"
+see "evidence-reviewer:"
+for {set i 0} {$i < 3} {incr i} {
+	send -- "\033\[B"
+	after 100
+}
+send -- "\r"
+see "Output: available"
+see "Opening time: 09:00"
+see "Rows "
+puts "PASS: /penny-history $disputed reopened the extra reviewer's original quotation"
+send -- "\033"
+see "Recorded agents for"
+send -- "\033"
+see "Tasks in $disputed"
+send -- "\033"
+after 300
+enter "/quit"
+expect {
+	eof {}
+	timeout {error "Pi did not quit"}
+}
+set status [wait]
+if {[lindex $status 2] != 0 || [lindex $status 3] != 0} {error "Pi exit: $status"}
+puts "PASS: both exports contain archived evidence; Pi exited 0"
