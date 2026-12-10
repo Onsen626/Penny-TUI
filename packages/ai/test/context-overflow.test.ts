@@ -575,7 +575,10 @@ describe("Context overflow error handling", () => {
 
 		// Mistral backend
 		it("mistralai/mistral-large-2512 via OpenRouter - should detect overflow via isContextOverflow", async () => {
-			const model = getModel("openrouter", "mistralai/mistral-large");
+			// Upstream retires and renames these ids (mistral-large became mistral-large-2512), so pick
+			// the family's current member instead of pinning a literal.
+			const model = getModels("openrouter").find((candidate) => candidate.id.startsWith("mistralai/mistral-large"));
+			if (!model) throw new Error("OpenRouter exposes no mistralai/mistral-large model");
 			const result = await testContextOverflow(model, process.env.OPENROUTER_API_KEY!);
 			logResult(result);
 

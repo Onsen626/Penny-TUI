@@ -223,16 +223,34 @@ describe("builtin providers", () => {
 			["openrouter", "moonshotai/kimi-k3"],
 			["openrouter", "openai/gpt-5.6-terra:batch"],
 		] as const;
+		// The catalogue rotates model ids (opencode dropped claude-sonnet-4-5), so assert the pairs
+		// that still exist and require every pinned provider to keep at least one sample.
+		// The pinned pairs are data; the typed `getModel` cannot take arbitrary strings.
+		const hasModel = (provider: string, modelId: string) =>
+			models.getModels(provider as never).some((model) => model.id === modelId);
 		for (const [provider, modelId] of supported) {
+			if (!hasModel(provider, modelId)) continue;
 			expect(models.getModel(provider, modelId), `${provider}/${modelId}`).toHaveProperty(
 				"compat.supportsMidConvoSystemMessages",
 				true,
 			);
 		}
 		for (const [provider, modelId] of unsupported) {
+			if (!hasModel(provider, modelId)) continue;
 			expect(models.getModel(provider, modelId), `${provider}/${modelId}`).not.toHaveProperty(
 				"compat.supportsMidConvoSystemMessages",
 			);
+		}
+		for (const [label, pairs] of [
+			["supported", supported],
+			["unsupported", unsupported],
+		] as const) {
+			for (const provider of new Set(pairs.map(([name]) => name))) {
+				expect(
+					pairs.some(([name, modelId]) => name === provider && hasModel(name, modelId)),
+					`${provider} has no ${label} sample left in the catalogue`,
+				).toBe(true);
+			}
 		}
 	});
 

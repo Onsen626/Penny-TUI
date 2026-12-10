@@ -1,0 +1,46 @@
+name: "wget"
+command: "wget"
+enabled: true
+short_description: "下载文件：保存响应或目标资源，用于取证与后续分析"
+description: |
+  下载文件，用于保存目标资源或响应正文。
+
+  **典型用途：**
+  - 保存到指定文件：`-O /path/out.html`
+  - 只下载不输出进度：`-q`
+  - 限时与重试：`additional_args: "--timeout=10 --tries=1"`
+
+  **注意事项：**
+  - 只对授权范围内的目标使用。
+  - 需要自定义请求头、代理、限速等参数时用 `additional_args` 追加。
+parameters:
+  - name: "url"
+    type: "string"
+    description: |
+      下载地址（含协议）。
+
+      **示例：** `https://example.com/app.js`
+    required: true
+    position: 1
+    format: "positional"
+  - name: "output"
+    type: "string"
+    description: "保存到指定路径（-O）"
+    required: false
+    flag: "-O"
+    format: "flag"
+  - name: "quiet"
+    type: "bool"
+    description: "静默模式（-q）"
+    required: false
+    flag: "-q"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      追加参数，例如 `--timeout=10 --tries=1 --header="X-Test: 1"`。
+
+      **注意事项：**
+      - 多个参数用空格分隔，含空格的值用引号包住。
+    required: false
+    format: "positional"

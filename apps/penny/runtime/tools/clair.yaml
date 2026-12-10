@@ -1,0 +1,46 @@
+name: "clair"
+command: "clairctl"
+args: ["report"]
+enabled: true
+short_description: "容器镜像漏洞报告（clairctl，查询 Clair API）"
+description: |
+  通过 `clairctl report` 向 Clair v4 API 请求容器镜像的漏洞报告。
+
+  **前置条件：**
+  - 需要一个运行中的 Clair v4 服务（默认 `http://localhost:6060/`），它自己需要 Postgres。
+  - 只装了客户端时，命令会因连不上服务而失败，输出会指出连接地址。
+
+  **说明：**
+  - 镜像名按容器仓库格式书写，如 `alpine:latest`、`nginx:1.25`；也可用 digest。
+  - `output_format` 支持 `text`、`json`、`xml`，要程序化处理时用 `json`。
+parameters:
+  - name: "image"
+    type: "string"
+    description: |
+      容器镜像引用。
+
+      **示例：** `alpine:latest`、`quay.io/projectquay/golang:1.20`
+    required: true
+    # Position 1, not 0: clairctl takes its flags before the container list.
+    position: 1
+    format: "positional"
+  - name: "host"
+    type: "string"
+    description: |
+      Clair v4 API 地址（--host），默认 `http://localhost:6060/`，也可用环境变量 `CLAIR_API`。
+    required: false
+    flag: "--host"
+    format: "flag"
+  - name: "output_format"
+    type: "string"
+    description: "输出格式（-o）：`text`、`json`、`xml`"
+    required: false
+    flag: "-o"
+    format: "flag"
+    default: "text"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      追加参数，例如 `--novel`、`--keep-going`。
+    required: false
+    format: "positional"

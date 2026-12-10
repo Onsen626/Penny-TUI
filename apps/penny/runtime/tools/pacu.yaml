@@ -1,0 +1,65 @@
+name: "pacu"
+command: "pacu"
+enabled: true
+short_description: "AWS渗透测试框架"
+description: |
+  Pacu是一个AWS渗透测试框架，用于测试AWS环境的安全性。
+
+  **主要功能：**
+  - AWS渗透测试
+  - 权限提升
+  - 数据访问
+  - 模块化架构
+
+  **使用场景：**
+  - AWS安全测试
+  - 渗透测试
+  - 权限测试
+  - 安全评估
+parameters:
+  - name: "session_name"
+    type: "string"
+    description: |
+      会话名（--session）。同一目标的发现、凭据与状态保存在该会话里。
+
+      **示例：** `aws-prod`
+    required: false
+    flag: "--session"
+    format: "flag"
+  - name: "new_session"
+    type: "string"
+    description: |
+      新建并命名会话（--new-session）。首次使用某个会话名时先建，再按 `session_name` 调用。
+    required: false
+    flag: "--new-session"
+    format: "flag"
+  - name: "whoami"
+    type: "bool"
+    description: "显示当前会话的 AWS 身份（--whoami）"
+    required: false
+    flag: "--whoami"
+    format: "flag"
+  - name: "module_name"
+    type: "string"
+    description: |
+      要执行的模块名（--module-name）。用 `additional_args: "--list-modules"` 列出全部模块。
+
+      **示例：** `enum__secrets`、`iam__enum_users_roles_policies_groups`
+    required: false
+    flag: "--module-name"
+    format: "flag"
+  - name: "run_module"
+    type: "bool"
+    description: "执行 `module_name` 指定的模块（--exec）"
+    required: false
+    flag: "--exec"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      追加参数，例如 `--list-modules`、`--module-info`、`--set-regions us-east-1`。
+
+      **注意事项：**
+      - 多个参数用空格分隔。
+    required: false
+    format: "positional"
