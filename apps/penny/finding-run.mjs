@@ -105,5 +105,13 @@ export function loadFindingRun(store, runId) {
 			});
 		else unresolved.push({ taskId, detail: result.detail });
 	}
-	return { record, expertIds, evidenceIndex, taskSummary, unresolved };
+	return { record, output, expertIds, evidenceIndex, taskSummary, unresolved };
+}
+
+export function archivedEvidenceText({ record, output }, reference) {
+	if (!reference.jsonPointer) return output.text ?? JSON.stringify(output.report, null, 2);
+	// The index emits only plain property names and array offsets into the already validated archive.
+	let value = reference.outputPath === reference.recordPath ? record : output.report;
+	for (const segment of reference.jsonPointer.slice(1).split("/")) value = value[segment];
+	return value;
 }

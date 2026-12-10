@@ -4,7 +4,7 @@ set -eu
 if [ "$#" -eq 1 ] && [ "$1" = "--help" ]; then
 	printf '%s\n' 'Usage: penny [--penny-store DIR]' \
 		'Open the Pi terminal directly.' \
-		'Use /penny-history to inspect a run.'
+		'Use /penny-history to inspect a run and /finding to view saved Findings.'
 	exit 0
 fi
 
@@ -20,4 +20,4 @@ if [ ! -f "$cli" ]; then
 	exit 1
 fi
 PENNY_STARTUP_HEADER=1 exec node "$cli" --offline --no-approve --no-session --no-tools --no-mcp --no-extensions --no-skills \
-	--no-prompt-templates --no-context-files -e "$app/history.js" "$@"
+	--no-prompt-templates --no-context-files -e "$app/history.js" -e "$app/finding.js" "$@"

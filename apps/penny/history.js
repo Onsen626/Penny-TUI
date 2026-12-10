@@ -13,30 +13,33 @@ export default function history(pi) {
 	pi.registerFlag("penny-store", { type: "string", description: "Local Penny run directory (same as CLI --store)" });
 	pi.registerCommand("penny-history", {
 		description: "Inspect saved Penny output: /penny-history [Run ID]",
-		handler: async (args, ctx) => {
+		handler: (args, ctx) => {
 			if (ctx.mode !== "tui") throw new Error("Penny history requires the interactive terminal");
-			const store = runStore(pi, ctx);
-			const id = args.trim();
-			if (id) {
-				if (!isRunId(id)) return ctx.ui.notify("Expected one Run ID from start", "error");
-				await inspectRun(store, id, ctx.ui);
-				return;
-			}
-			let ids;
-			try {
-				ids = readdirSync(store).filter(isRunId).sort();
-			} catch (error) {
-				if (error.code !== "ENOENT") return ctx.ui.notify(`io_error: ${displayText(error.message)}`, "error");
-				ids = [];
-			}
-			if (!ids.length) return ctx.ui.notify("No saved Penny runs in this directory", "info");
-			for (;;) {
-				const runId = await ctx.ui.select("Saved Penny runs", ids);
-				if (!runId) return;
-				await inspectRun(store, runId, ctx.ui);
-			}
+			return browseRuns(runStore(pi, ctx), args, ctx.ui, inspectRun);
 		},
 	});
+}
+
+export async function browseRuns(store, args, ui, inspect) {
+	const id = args.trim();
+	if (id) {
+		if (!isRunId(id)) return ui.notify("Expected one Run ID from start", "error");
+		await inspect(store, id, ui);
+		return;
+	}
+	let ids;
+	try {
+		ids = readdirSync(store).filter(isRunId).sort();
+	} catch (error) {
+		if (error.code !== "ENOENT") return ui.notify(`io_error: ${displayText(error.message)}`, "error");
+		ids = [];
+	}
+	if (!ids.length) return ui.notify("No saved Penny runs in this directory", "info");
+	for (;;) {
+		const runId = await ui.select("Saved Penny runs", ids);
+		if (!runId) return;
+		await inspect(store, runId, ui);
+	}
 }
 
 async function inspectRun(store, runId, ui) {
@@ -119,7 +122,7 @@ function wrapEvidence(text, width) {
 	return rows;
 }
 
-async function showText(ui, text) {
+export async function showText(ui, text) {
 	await ui.custom(
 		(tui, _theme, kb, done) => {
 			let lastWidth;

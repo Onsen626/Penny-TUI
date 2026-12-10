@@ -85,6 +85,83 @@ foreach {id role evidence} [list $single "Single reviewer:" {Library opens at ni
 	set export [exec node --disable-warning=ExperimentalWarning [file join $repo apps/penny/findings-cli.mjs] export $id --store $store]
 	if {[string first $id $export] < 0 || [string first "evidenceId" $export] < 0} {error "Missing exported evidence for $id"}
 }
+enter "/finding $supervisor"
+see "No saved Findings for $supervisor"
+set reviewCli [file join $repo apps/penny/findings-cli.mjs]
+set draft [file join $repo apps/penny/examples/finding.json]
+set receipt [exec node --disable-warning=ExperimentalWarning $reviewCli submit $supervisor --store $store --request tui-test --file $draft]
+if {![regexp {finding-[a-f0-9-]{36}} $receipt findingId]} {error "Finding registration returned no ID"}
+set evidenceId "call-[string range $supervisor 4 end]#/handoffs/1/reply/citations/0/quote"
+set revised [open revised.json w]
+puts $revised [format {{
+	"title": "Retention period missing from the local review notes",
+	"description": "The reviewer has not found a retention period for exported records.",
+	"impact": "Records might be kept beyond the required period.",
+	"location": "Retention section of the sample review notes",
+	"severity": "low",
+	"proof": "unconfirmed",
+	"assessmentSource": "Local document review",
+	"evidence": ["%s"],
+	"affectedVersions": ["Library notes v2"],
+	"prerequisites": "Use the archived sample notes.",
+	"verificationSummary": "Check whether the sample states a retention period.",
+	"remediation": "Document the retention period.",
+	"retest": "Read the updated policy."
+}} $evidenceId]
+close $revised
+exec node --disable-warning=ExperimentalWarning $reviewCli revise $supervisor $findingId --store $store --request tui-test-v2 --file revised.json
+set before [exec node --disable-warning=ExperimentalWarning $reviewCli export $supervisor --store $store]
+enter "/finding $supervisor"
+see "Findings in $supervisor"
+see {[low / unconfirmed] Retention period missing from the local review notes}
+send -- "\r"
+see "报告正文"
+see "证据 1"
+see "历史修订 v1"
+send -- "\r"
+see $findingId
+see {提交方式：offline_import}
+see {The reviewer has not found a retention period for exported records.}
+see {影响版本}
+see {Library notes v2}
+see {修复建议}
+see {Document the retention period.}
+see {Read the updated policy.}
+send -- "\033"
+see "报告正文"
+send -- "\033\[B"
+after 100
+send -- "\r"
+see "证据编号："
+see "TODO: confirm the time."
+send -- "\033"
+see "报告正文"
+for {set i 0} {$i < 2} {incr i} {
+	send -- "\033\[B"
+	after 100
+}
+send -- "\r"
+see "Finding v1"
+send -- "\r"
+see "影响版本"
+see "未记录"
+see "没有归档证据"
+see {Request the current retention policy.}
+send -- "\033"
+see "Finding v1"
+send -- "\033"
+see "Finding v2"
+send -- "\033"
+see "Findings in $supervisor"
+send -- "\033"
+after 300
+set after [exec node --disable-warning=ExperimentalWarning $reviewCli export $supervisor --store $store]
+if {$before ne $after} {error "Finding view changed the report"}
+enter "/finding"
+see "Saved Penny runs"
+send -- "\033"
+after 300
+puts "PASS: /finding shows report sections, archived evidence, historical revision, and leaves export unchanged"
 enter "/penny-history $disputed"
 see "Tasks in $disputed"
 send -- "\r"

@@ -20,6 +20,9 @@ node apps/penny/install.mjs
 
 - 输入 `penny` 启动。启动参数保持原有的离线模式设置。
 - 输入 `/penny-history` 选择记录，或输入 `/penny-history RUN_ID` 查看指定报告。
+- 输入 `/finding` 选择运行记录，或输入 `/finding RUN_ID` 直接打开该次运行的 Finding 列表。列表显示最新修订的严重程度、证据状态和标题。选中条目后可打开中文报告正文、当前修订的证据、历史修订；按 Esc 返回。没有登记时显示 `No saved Findings`。查看不会生成 Finding 或重新执行任务。
+
+Finding 正文沿用 CyberStrikeAI 的单条报告顺序，保留 Penny 的编号、证据程度、判断来源和接收时间。报告中缺少的内容显示「未记录」。证据菜单可按修订打开同一次运行保存的完整输出或引述原文，并显示来源实例、工具调用编号和归档位置。
 
 默认归档目录为 `~/.penny/runs`。使用 `penny --penny-store DIR` 可指定其他目录，历史查看使用同一目录。`penny --help` 可在脚本中使用。验收命令、实际结果和兼容性记录见[启动器验收说明](launcher-check.md)。
 
@@ -73,6 +76,8 @@ returns `request_conflict`. A new submission with the same title and a new key r
 | `proof` | `unconfirmed`, `confirmed`, or `exploited`. This records the submitter's judgment; no independent verification takes place. |
 | `evidence` | Array of IDs from this Run's `export` → `evidenceIndex[].evidenceId`. For a one-file Run the ID is `record.toolCallId`. Only unconfirmed leads may use an empty array. |
 | `unresolved`, `cve`, `cwe` | Optional arrays of nonempty strings. Use `unresolved` for remaining work. |
+| `affectedVersions` | Optional array of nonempty version labels. |
+| `prerequisites`, `verificationSummary`, `remediation`, `retest` | Optional nonempty text for preconditions, a high-level verification summary, remediation and retest notes. |
 
 The CLI stamps receipt time, task, role and submitting instance from the selected Run and session; identity
 and time fields in the draft are rejected. The default session (`main`) uses `record.agentId`; its role follows

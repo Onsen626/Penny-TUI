@@ -49,6 +49,8 @@ function submitter(dir, { record, expertIds }, session) {
 	return { agentId: session, taskId: roster.taskId, role: "expert" };
 }
 
+const reportTextFields = ["prerequisites", "verificationSummary", "remediation", "retest"];
+const optionalListFields = ["unresolved", "cve", "cwe", "affectedVersions"];
 const draftFields = [
 	"title",
 	"description",
@@ -58,9 +60,8 @@ const draftFields = [
 	"proof",
 	"assessmentSource",
 	"evidence",
-	"unresolved",
-	"cve",
-	"cwe",
+	...reportTextFields,
+	...optionalListFields,
 ];
 
 function readDraft(file, evidenceIndex) {
@@ -75,12 +76,16 @@ function readDraft(file, evidenceIndex) {
 	for (const key of ["title", "description", "impact", "location", "assessmentSource"]) {
 		if (!text(draft[key])) throw new FindingError("invalid_record", `Missing or empty ${key}`);
 	}
+	for (const key of reportTextFields) {
+		if (draft[key] !== undefined && !text(draft[key]))
+			throw new FindingError("invalid_record", `Expected nonempty text in ${key}`);
+	}
 	if (
 		!["info", "low", "medium", "high", "critical"].includes(draft.severity) ||
 		!["unconfirmed", "confirmed", "exploited"].includes(draft.proof)
 	)
 		throw new FindingError("invalid_record", "Unknown severity or proof");
-	for (const key of ["unresolved", "cve", "cwe"]) {
+	for (const key of optionalListFields) {
 		if (draft[key] !== undefined && !(Array.isArray(draft[key]) && draft[key].every(text)))
 			throw new FindingError("invalid_record", `Expected an array of nonempty strings in ${key}`);
 	}
@@ -145,8 +150,12 @@ export function registerFinding({ store, runId, findingId, session, request, fil
 	}
 }
 
-export function exportReport({ store, runId }) {
-	const { record, taskSummary, unresolved, evidenceIndex } = loadFindingRun(store, runId);
+export function exportReport(args) {
+	return readFindingReport(args).report;
+}
+
+export function readFindingReport({ store, runId }) {
+	const { record, output, taskSummary, unresolved, evidenceIndex } = loadFindingRun(store, runId);
 	const dir = join(store, runId);
 	const databasePath = join(dir, "findings.sqlite");
 	const findings = new Map();
@@ -178,11 +187,15 @@ export function exportReport({ store, runId }) {
 			unresolved.push({ findingId, detail: "Unconfirmed finding" });
 	}
 	return {
-		runId,
-		taskSummary,
-		unresolved,
-		findings: [...findings.values()],
-		findingRecordsPath: findings.size ? databasePath : null,
-		evidenceIndex,
+		record,
+		output,
+		report: {
+			runId,
+			taskSummary,
+			unresolved,
+			findings: [...findings.values()],
+			findingRecordsPath: findings.size ? databasePath : null,
+			evidenceIndex,
+		},
 	};
 }
