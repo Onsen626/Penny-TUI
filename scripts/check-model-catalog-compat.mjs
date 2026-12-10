@@ -84,13 +84,20 @@ function main() {
 		return;
 	}
 
+	// A checkout without the release tag (a fork that never fetched it) cannot archive its source.
+	const tag = `v${release}`;
+	if (!run("git", ["tag", "--list", tag], root).trim()) {
+		console.log(`Skipped: this checkout has no ${tag} tag, so the source of pi ${release} cannot be inspected.`);
+		return;
+	}
+
 	const temporaryDir = mkdtempSync(join(tmpdir(), "pi-model-catalog-compat-"));
 	const releaseDir = join(temporaryDir, "release");
 	try {
 		console.log(`Checking the model catalog against pi ${release}...`);
 		// The release's source code.
 		const archive = join(temporaryDir, "release.tar");
-		run("git", ["archive", "--prefix=release/", "--output", archive, `v${release}`], root);
+		run("git", ["archive", "--prefix=release/", "--output", archive, tag], root);
 		run("tar", ["xf", archive, "-C", temporaryDir], root);
 
 		// The built-in models users have: the data shipped in the published package.
