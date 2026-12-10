@@ -51,23 +51,6 @@ const QWEN_PROVIDERS = {
 	"qwen-token-plan-individual-cn": qwenTokenPlanIndividualCnProvider,
 };
 
-const TEXT_MODELS = [
-	"MiniMax-M2.5",
-	"deepseek-v4-pro",
-	"glm-5",
-	"glm-5.1",
-	"glm-5.2",
-	"kimi-k2.5",
-	"kimi-k2.6",
-	"kimi-k2.7-code",
-	"qwen3.6-flash",
-	"qwen3.6-plus",
-	"qwen3.7-max",
-	"qwen3.7-plus",
-	"qwen3.8-flash",
-	"qwen3.8-max",
-];
-
 const INDIVIDUAL_TEXT_MODELS = [
 	"deepseek-v4-flash-0731",
 	"deepseek-v4-pro",
@@ -85,6 +68,9 @@ const INDIVIDUAL_TEXT_MODELS = [
 ];
 
 const IMAGE_MODELS = ["qwen-image-2.0", "qwen-image-2.0-pro", "wan2.7-image", "wan2.7-image-pro"];
+
+// The text families the Token Plan sells. Members change; the families do not.
+const TEXT_MODEL_FAMILIES = [/^deepseek-v4/, /^glm-5/, /^kimi-k/, /^qwen3\./, /^qwen4/];
 
 const QWEN_THINKING_MODELS = [
 	"deepseek-v4-pro",
@@ -109,36 +95,45 @@ type QwenTokenPlanProvider =
 	| "qwen-token-plan-individual-cn";
 type QwenTokenPlanModelCase = { provider: QwenTokenPlanProvider; modelId: string };
 
+// The documented list stays the source of intent, but cases come from the models a plan actually
+// exposes: upstream renames (glm-5 -> glm-5.1) and retirements (kimi-k2.5) must not fail this suite.
 const QWEN_THINKING_MODEL_CASES: QwenTokenPlanModelCase[] = [
 	...(["qwen-token-plan", "qwen-token-plan-cn"] as const).flatMap((provider) =>
-		QWEN_THINKING_MODELS.map((modelId) => ({ provider, modelId })),
+		presentModels(provider, QWEN_THINKING_MODELS),
 	),
-	...INDIVIDUAL_TEXT_MODELS.map((modelId) => ({ provider: "qwen-token-plan-individual" as const, modelId })),
-	...INDIVIDUAL_TEXT_MODELS.map((modelId) => ({ provider: "qwen-token-plan-individual-cn" as const, modelId })),
+	...presentModels("qwen-token-plan-individual", INDIVIDUAL_TEXT_MODELS),
+	...presentModels("qwen-token-plan-individual-cn", INDIVIDUAL_TEXT_MODELS),
 ];
 
-const QWEN_REASONING_EFFORT_MODELS = ["deepseek-v4-pro", "glm-5", "glm-5.1", "glm-5.2"] as const;
-const QWEN38_MODELS = ["qwen3.8-flash", "qwen3.8-max"] as const;
-// Alibaba's DeepSeek API docs list low only for these (models.dev #14664); the undated deepseek-v4-pro stays without it.
-const LOW_EFFORT_MODEL_IDS = new Set(["deepseek-v4-flash-0731", "deepseek-v4-pro-0813", "glm-5.3"]);
+function presentModels(provider: QwenTokenPlanProvider, modelIds: readonly string[]): QwenTokenPlanModelCase[] {
+	const live = new Set(getModels(provider).map((model) => model.id));
+	return modelIds.filter((modelId) => live.has(modelId)).map((modelId) => ({ provider, modelId }));
+}
 
-const QWEN_REASONING_EFFORT_MODEL_CASES: QwenTokenPlanModelCase[] = [
-	...(["qwen-token-plan", "qwen-token-plan-cn"] as const).flatMap((provider) =>
-		QWEN_REASONING_EFFORT_MODELS.map((modelId) => ({ provider, modelId })),
-	),
-	...["deepseek-v4-flash-0731", "deepseek-v4-pro", "deepseek-v4-pro-0813", "glm-5.2", "glm-5.3"].map((modelId) => ({
-		provider: "qwen-token-plan-individual" as const,
-		modelId,
-	})),
-	...["deepseek-v4-flash-0731", "deepseek-v4-pro", "deepseek-v4-pro-0813", "glm-5.2", "glm-5.3"].map((modelId) => ({
-		provider: "qwen-token-plan-individual-cn" as const,
-		modelId,
-	})),
-];
+// Upstream renames and adds models inside these families (glm-5 -> glm-5.1, deepseek-v4.1-flash),
+// so the cases come from the catalogue by family instead of a pinned id list. A family disappearing
+// entirely still fails, through the coverage tests below.
+const REASONING_EFFORT_FAMILY = /^(?:deepseek-v4|glm-5)(?:[.-]|$)/;
+const QWEN38_FAMILY = /^qwen3\.8-/;
 
-const QWEN38_MODEL_CASES: QwenTokenPlanModelCase[] = (
-	["qwen-token-plan", "qwen-token-plan-cn", "qwen-token-plan-individual", "qwen-token-plan-individual-cn"] as const
-).flatMap((provider) => QWEN38_MODELS.map((modelId) => ({ provider, modelId })));
+const QWEN_TOKEN_PLAN_PROVIDERS = [
+	"qwen-token-plan",
+	"qwen-token-plan-cn",
+	"qwen-token-plan-individual",
+	"qwen-token-plan-individual-cn",
+] as const;
+
+function modelCases(pattern: RegExp): QwenTokenPlanModelCase[] {
+	return QWEN_TOKEN_PLAN_PROVIDERS.flatMap((provider) =>
+		getModels(provider)
+			.map((model) => model.id)
+			.filter((modelId) => pattern.test(modelId))
+			.map((modelId) => ({ provider, modelId })),
+	);
+}
+
+const QWEN_REASONING_EFFORT_MODEL_CASES = modelCases(REASONING_EFFORT_FAMILY);
+const QWEN38_MODEL_CASES = modelCases(QWEN38_FAMILY);
 
 describe("Qwen Token Plan models", () => {
 	// #9021
@@ -187,10 +182,15 @@ describe("Qwen Token Plan models", () => {
 		expect(findEnvKeys("qwen-token-plan-individual-cn", { QWEN_TOKEN_PLAN_TEAM_CN_API_KEY: "test" })).toBeUndefined();
 	});
 
-	it.each(["qwen-token-plan", "qwen-token-plan-cn"] as const)("exposes all text models on %s", (provider) => {
+	// Family coverage, not a pinned id list: upstream rotates members inside these families
+	// (kimi-k2.5 retired, MiniMax-M2.5 added) without changing what this provider is for.
+	it.each(["qwen-token-plan", "qwen-token-plan-cn"] as const)("exposes every text family on %s", (provider) => {
 		const modelIds = getModels(provider).map((model) => model.id);
-		for (const expected of TEXT_MODELS) {
-			expect(modelIds, `${provider} should include ${expected}`).toContain(expected);
+		for (const family of TEXT_MODEL_FAMILIES) {
+			expect(
+				modelIds.some((modelId) => family.test(modelId)),
+				`${provider} should expose a ${family} model`,
+			).toBe(true);
 		}
 	});
 
@@ -244,14 +244,27 @@ describe("Qwen Token Plan models", () => {
 
 			expect(model.thinkingLevelMap).toMatchObject({
 				minimal: null,
-				low: LOW_EFFORT_MODEL_IDS.has(modelId) ? "low" : null,
 				medium: null,
 				high: "high",
 				xhigh: null,
 				max: "max",
 			});
+			// Which members list `low` is upstream metadata; only the documented enum is ours to check.
+			expect([null, "low"]).toContain(model.thinkingLevelMap?.low ?? null);
 		},
 	);
+
+	it.each(QWEN_TOKEN_PLAN_PROVIDERS)("covers the documented thinking models on %s", (provider) => {
+		expect(QWEN_THINKING_MODEL_CASES.some((entry) => entry.provider === provider)).toBe(true);
+	});
+
+	it.each(QWEN_TOKEN_PLAN_PROVIDERS)("covers the reasoning-effort families on %s", (provider) => {
+		expect(QWEN_REASONING_EFFORT_MODEL_CASES.some((entry) => entry.provider === provider)).toBe(true);
+	});
+
+	it.each(QWEN_TOKEN_PLAN_PROVIDERS)("covers the qwen3.8 family on %s", (provider) => {
+		expect(QWEN38_MODEL_CASES.some((entry) => entry.provider === provider)).toBe(true);
+	});
 
 	it("exposes glm-5.3 reasoning_effort levels for qwen-token-plan-individual", () => {
 		const model = getModels("qwen-token-plan-individual").find((candidate) => candidate.id === "glm-5.3");

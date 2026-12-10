@@ -1,0 +1,18 @@
+{
+	"local-records": [
+		"read-record"
+	],
+	"saved-http": [
+		"read-record"
+	],
+	"evidence-archive": [
+		"read-record",
+		"archive-evidence"
+	],
+	"finding-report": [
+		"read-record"
+	],
+	"text-handoff": [
+		"read-record"
+	]
+}

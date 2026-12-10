@@ -1,0 +1,139 @@
+{
+  "equivalent": true,
+  "profiles": [
+    {
+      "mode": "single",
+      "path": "profiles/single.json",
+      "version": "1.0.0",
+      "sha256": "e02273d3ad6fec677983a8a5e058ee303c9391f9923ad3f24cec77e18efee7f3",
+      "roles": [
+        {
+          "role": "reviewer",
+          "skills": [
+            "local-records",
+            "saved-http",
+            "evidence-archive",
+            "finding-report",
+            "text-handoff"
+          ],
+          "tools": [
+            "archive-evidence",
+            "read-record"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "name": "archive-evidence",
+          "version": "1.0.0"
+        },
+        {
+          "name": "read-record",
+          "version": "1.0.0"
+        }
+      ],
+      "skills": [
+        {
+          "name": "evidence-archive",
+          "path": "skills/evidence-archive/SKILL.md",
+          "sha256": "b8a6b99bcf83042d1511e26ae5a667dd8591491534cead59d2c634e5caffb874"
+        },
+        {
+          "name": "finding-report",
+          "path": "skills/finding-report/SKILL.md",
+          "sha256": "b3ca9399e149c78d37803044160c69bc0ef76698a4446f80b52cdeb5556721be"
+        },
+        {
+          "name": "local-records",
+          "path": "skills/local-records/SKILL.md",
+          "sha256": "c7740b0df27d97bb35b1ce161b9145a5b3809850daccdb9d9e3de569b00572ed"
+        },
+        {
+          "name": "saved-http",
+          "path": "skills/saved-http/SKILL.md",
+          "sha256": "1fe33a87d07dc8f6333ed4d03bc1c50d04617ae9aa802b80eb265714452d60ec"
+        },
+        {
+          "name": "text-handoff",
+          "path": "skills/text-handoff/SKILL.md",
+          "sha256": "7018352f180291da4f38b405820cf67d14ad658395be909a1ad3433ec11a6dbf"
+        }
+      ]
+    },
+    {
+      "mode": "supervisor",
+      "path": "profiles/supervisor.json",
+      "version": "1.0.0",
+      "sha256": "6722a1e8e9d37e4335a2959b129672bcb1ec59a0137044dcb734784a6b89f4b6",
+      "roles": [
+        {
+          "role": "review-editor",
+          "skills": [
+            "finding-report",
+            "text-handoff"
+          ],
+          "tools": [
+            "read-record"
+          ]
+        },
+        {
+          "role": "records-reviewer",
+          "skills": [
+            "local-records",
+            "saved-http"
+          ],
+          "tools": [
+            "read-record"
+          ]
+        },
+        {
+          "role": "evidence-reviewer",
+          "skills": [
+            "evidence-archive"
+          ],
+          "tools": [
+            "archive-evidence",
+            "read-record"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "name": "archive-evidence",
+          "version": "1.0.0"
+        },
+        {
+          "name": "read-record",
+          "version": "1.0.0"
+        }
+      ],
+      "skills": [
+        {
+          "name": "evidence-archive",
+          "path": "skills/evidence-archive/SKILL.md",
+          "sha256": "b8a6b99bcf83042d1511e26ae5a667dd8591491534cead59d2c634e5caffb874"
+        },
+        {
+          "name": "finding-report",
+          "path": "skills/finding-report/SKILL.md",
+          "sha256": "b3ca9399e149c78d37803044160c69bc0ef76698a4446f80b52cdeb5556721be"
+        },
+        {
+          "name": "local-records",
+          "path": "skills/local-records/SKILL.md",
+          "sha256": "c7740b0df27d97bb35b1ce161b9145a5b3809850daccdb9d9e3de569b00572ed"
+        },
+        {
+          "name": "saved-http",
+          "path": "skills/saved-http/SKILL.md",
+          "sha256": "1fe33a87d07dc8f6333ed4d03bc1c50d04617ae9aa802b80eb265714452d60ec"
+        },
+        {
+          "name": "text-handoff",
+          "path": "skills/text-handoff/SKILL.md",
+          "sha256": "7018352f180291da4f38b405820cf67d14ad658395be909a1ad3433ec11a6dbf"
+        }
+      ]
+    }
+  ]
+}

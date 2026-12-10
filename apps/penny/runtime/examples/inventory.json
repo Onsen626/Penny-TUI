@@ -1,0 +1,1089 @@
+{
+  "equivalent": true,
+  "catalog": {
+    "tools": 55,
+    "skills": 16,
+    "unsupported": [
+      {
+        "name": "feroxbuster",
+        "path": "tools/feroxbuster.yaml",
+        "reason": "disabled"
+      },
+      {
+        "name": "fofa_search",
+        "path": "tools/fofa_search.yaml",
+        "reason": "disabled"
+      },
+      {
+        "name": "gobuster",
+        "path": "tools/gobuster.yaml",
+        "reason": "disabled"
+      },
+      {
+        "name": "lightx",
+        "path": "tools/lightx.yaml",
+        "reason": "disabled"
+      },
+      {
+        "name": "quake_search",
+        "path": "tools/quake_search.yaml",
+        "reason": "disabled"
+      },
+      {
+        "name": "query_execution_result",
+        "path": "tools/query-execution-result.yaml",
+        "reason": "internal"
+      },
+      {
+        "name": "shodan_search",
+        "path": "tools/shodan_search.yaml",
+        "reason": "disabled"
+      },
+      {
+        "name": "virustotal_search",
+        "path": "tools/virustotal_search.yaml",
+        "reason": "disabled"
+      },
+      {
+        "name": "zoomeye_search",
+        "path": "tools/zoomeye_search.yaml",
+        "reason": "disabled"
+      }
+    ]
+  },
+  "profiles": [
+    {
+      "mode": "single",
+      "path": "profiles/single.json",
+      "version": "1.0.0",
+      "sha256": "09ade87b7e54d334607e8d54e02642ffa033ef58c87bf565e8debde0a45cee99",
+      "prompt": {
+        "path": "prompts/single.md",
+        "sha256": "90c50454aab5fb2235566c597fc2f1f5fc02860eda5691cec142da6da493f052"
+      },
+      "roles": [
+        {
+          "role": "operator",
+          "tools": [
+            "amass",
+            "api-schema-analyzer",
+            "arjun",
+            "arp-scan",
+            "bloodhound",
+            "clair",
+            "curl",
+            "dalfox",
+            "dirsearch",
+            "dnsenum",
+            "dnslog",
+            "dotdotpwn",
+            "enum4linux-ng",
+            "ffuf",
+            "fierce",
+            "fscan",
+            "gau",
+            "graphql-scanner",
+            "hashcat",
+            "hashpump",
+            "http-framework-test",
+            "hydra",
+            "impacket",
+            "jaeles",
+            "john",
+            "jwt-analyzer",
+            "katana",
+            "linpeas",
+            "masscan",
+            "metasploit",
+            "msfvenom",
+            "nbtscan",
+            "netexec",
+            "nikto",
+            "nmap",
+            "nuclei",
+            "pacu",
+            "paramspider",
+            "responder",
+            "rpcclient",
+            "rustscan",
+            "smbmap",
+            "sqlmap",
+            "strings",
+            "subfinder",
+            "wafw00f",
+            "waybackurls",
+            "wget",
+            "wpscan",
+            "x8",
+            "xsser",
+            "zap"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "name": "amass",
+          "path": "tools/amass.yaml",
+          "sha256": "aab56288b3e5322d58de6efa5691baecf164ed9f1ad44aa0f47995bd9cf27ad7"
+        },
+        {
+          "name": "api-schema-analyzer",
+          "path": "tools/api-schema-analyzer.yaml",
+          "sha256": "7baf265a07030407346f0eee174f421141e10051e636bedda692ebb29307a473"
+        },
+        {
+          "name": "arjun",
+          "path": "tools/arjun.yaml",
+          "sha256": "a0492585eee99f09dd1f1d6445ee54eebc915f1f383a107cb828d331935f2c53"
+        },
+        {
+          "name": "arp-scan",
+          "path": "tools/arp-scan.yaml",
+          "sha256": "82d32af0d2a50a8dd068431d3fe27b0b119469ec4c9aab7a18491abf10b89bdb"
+        },
+        {
+          "name": "bloodhound",
+          "path": "tools/bloodhound.yaml",
+          "sha256": "5e1b6faa708e395e4bb6c01e7fc0e3d65dbe17ec4096150225f28671e365c832"
+        },
+        {
+          "name": "clair",
+          "path": "tools/clair.yaml",
+          "sha256": "9a52a2ad8a670bd49e21fc525b70a9fb9a61b2ac0c91ddc8ad3666759fc8fb9c"
+        },
+        {
+          "name": "curl",
+          "path": "tools/curl.yaml",
+          "sha256": "6e89e40373ef30aa0694ccf4d23422ab2f92000e45e0dd260efb532c74b0f6e6"
+        },
+        {
+          "name": "dalfox",
+          "path": "tools/dalfox.yaml",
+          "sha256": "cfff8ec766b5e22a84e6a41ace291be779e59bb916de4d9849f4a16698143d6e"
+        },
+        {
+          "name": "dirsearch",
+          "path": "tools/dirsearch.yaml",
+          "sha256": "dabb7c217da87d8bede38d7137cde52feecb909bf64ac74c7d09d00183b28ab0"
+        },
+        {
+          "name": "dnsenum",
+          "path": "tools/dnsenum.yaml",
+          "sha256": "94b35b3fc614104bd8948aeb32b1b590c74f105fa712acfdf921e53717a30b6d"
+        },
+        {
+          "name": "dnslog",
+          "path": "tools/dnslog.yaml",
+          "sha256": "177c96d38243e7da83f8e827fea2c9969dcbdf01ed88ab456b9abb8bed6fe2c4"
+        },
+        {
+          "name": "dotdotpwn",
+          "path": "tools/dotdotpwn.yaml",
+          "sha256": "909edd7814fdae113bba00ffb823e69d3e39f4aa3ac546a01d382a860e21000c"
+        },
+        {
+          "name": "enum4linux-ng",
+          "path": "tools/enum4linux-ng.yaml",
+          "sha256": "9f2e16a399962beed09fd309e062ce3d0f23a330b225f1526e02e03aa59550f9"
+        },
+        {
+          "name": "ffuf",
+          "path": "tools/ffuf.yaml",
+          "sha256": "2bae28815274cb7f698135849a25797e3dfbaab5f43aa3998b686dd99fdb02dc"
+        },
+        {
+          "name": "fierce",
+          "path": "tools/fierce.yaml",
+          "sha256": "ba31cb18c448ad0a9933b862c1ed4c9bfbe7e0847744dc4de068a482ce6c9dc6"
+        },
+        {
+          "name": "fscan",
+          "path": "tools/fscan.yaml",
+          "sha256": "a350335605583e986b28117ed59bad5a6479b2112afbca5c95ca42a2408e9d1f"
+        },
+        {
+          "name": "gau",
+          "path": "tools/gau.yaml",
+          "sha256": "7e71354949d2ba5d2c1c36d8d3c45b058657adc9ae0a6669d52f2c70b00d0c76"
+        },
+        {
+          "name": "graphql-scanner",
+          "path": "tools/graphql-scanner.yaml",
+          "sha256": "681bd3cbd96d5ad092fe2ab9b0e676b6db42bafff32daf2a79c407151c323d25"
+        },
+        {
+          "name": "hashcat",
+          "path": "tools/hashcat.yaml",
+          "sha256": "e60fa22bc1692ce5fc082b1a8f6ed2d685b4325550229fede655c2b2d3a5eff8"
+        },
+        {
+          "name": "hashpump",
+          "path": "tools/hashpump.yaml",
+          "sha256": "338275653f4d8040bc514b68e5cc601410a9dadef3104098c1e6827e276344a3"
+        },
+        {
+          "name": "http-framework-test",
+          "path": "tools/http-framework-test.yaml",
+          "sha256": "1646d7fae8c7e00531462bed099a79e21a1c62b9eb1e41df59036674e89e8809"
+        },
+        {
+          "name": "hydra",
+          "path": "tools/hydra.yaml",
+          "sha256": "f225870d774858fd1963739fd580da744bbbc34a5c5ee7d65ad0e9206997fc07"
+        },
+        {
+          "name": "impacket",
+          "path": "tools/impacket.yaml",
+          "sha256": "3c996ad08b8d7fd87385a90d900ab581996d9e103b6970c2772a2b9e3917f27e"
+        },
+        {
+          "name": "jaeles",
+          "path": "tools/jaeles.yaml",
+          "sha256": "089c06c432efda33b78cebbe00b6137832095716bee8adb4064c2627705054d5"
+        },
+        {
+          "name": "john",
+          "path": "tools/john.yaml",
+          "sha256": "0739e0721875ec5f2a60c7a7a2805f30c0a52f7f639feace93967eacd777a367"
+        },
+        {
+          "name": "jwt-analyzer",
+          "path": "tools/jwt-analyzer.yaml",
+          "sha256": "1bc9b58b52842885e9b5f21dc350225dbb666dfbecf9c97c9778aba7de3915b4"
+        },
+        {
+          "name": "katana",
+          "path": "tools/katana.yaml",
+          "sha256": "4de5f3c58e85556a70a18bfc820d8439c7154f572d982c89852a1bacaa76d9ac"
+        },
+        {
+          "name": "linpeas",
+          "path": "tools/linpeas.yaml",
+          "sha256": "bc6f03239753415ef8a3063634ff040716d7220fa39c280c5186ed0397275065"
+        },
+        {
+          "name": "masscan",
+          "path": "tools/masscan.yaml",
+          "sha256": "8fd1bbe07d9a2370b85425215bdd6684c62eb86d95a2021cd2307e32cbae314e"
+        },
+        {
+          "name": "metasploit",
+          "path": "tools/metasploit.yaml",
+          "sha256": "7b5812792de9c10733f5d2868d036aab92ff3a70542166fe0d07dbfe1ada28ba"
+        },
+        {
+          "name": "msfvenom",
+          "path": "tools/msfvenom.yaml",
+          "sha256": "f792b3f3bd2c87c18f09c1b71604153abd7b8dadc7aa55b609f26ba5e2788bc3"
+        },
+        {
+          "name": "nbtscan",
+          "path": "tools/nbtscan.yaml",
+          "sha256": "ff1b93dfe475820ef632b0f8f95622c584f05fece29330157bd51fd762e1f036"
+        },
+        {
+          "name": "netexec",
+          "path": "tools/netexec.yaml",
+          "sha256": "c9b0548297a4d8491bc3b6603ea13834f9e951d584abb01d06139a6d16dbd4df"
+        },
+        {
+          "name": "nikto",
+          "path": "tools/nikto.yaml",
+          "sha256": "9d4e1c8a2c5056b9e08755d5c78b5af911ba1de938a78c03d787c59affc1a272"
+        },
+        {
+          "name": "nmap",
+          "path": "tools/nmap.yaml",
+          "sha256": "6071d855994cea4d54698625a79598e4ba83254a29bf74ceaee97efcad53245d"
+        },
+        {
+          "name": "nuclei",
+          "path": "tools/nuclei.yaml",
+          "sha256": "d5f56e69f0f9647f6c4d959e3507e628ccccef41f49f2dccf4903f3bfd1aa95c"
+        },
+        {
+          "name": "pacu",
+          "path": "tools/pacu.yaml",
+          "sha256": "116da6ffaee4efec646e738504fa897465609c069c850e005c4e71830842196f"
+        },
+        {
+          "name": "paramspider",
+          "path": "tools/paramspider.yaml",
+          "sha256": "46ea41c52eaba3d39f4a042b75ae987ec00e4d3b99a489c7bb5574ff21814bd1"
+        },
+        {
+          "name": "responder",
+          "path": "tools/responder.yaml",
+          "sha256": "12b1599cf9553f338f4752bc4c4ce705cc3cb1dd00fd2594ff4b2680f5477737"
+        },
+        {
+          "name": "rpcclient",
+          "path": "tools/rpcclient.yaml",
+          "sha256": "4a964110b14a33fa0e6c7e9bf4f855782470f8cebfc744481f3fe340a5048327"
+        },
+        {
+          "name": "rustscan",
+          "path": "tools/rustscan.yaml",
+          "sha256": "f605e038ef98c02cba5d99dc58ed10bd393cbeb47cc580c71279c48dea4c33c3"
+        },
+        {
+          "name": "smbmap",
+          "path": "tools/smbmap.yaml",
+          "sha256": "bb55cf3996a6c889a8ad50954c6c5a28c4b38491598e48c252acfe2f01049de6"
+        },
+        {
+          "name": "sqlmap",
+          "path": "tools/sqlmap.yaml",
+          "sha256": "22cf1bc07c96cf7cc8741478e2bf48aa061cac84320eea56a05bd82fd39550e1"
+        },
+        {
+          "name": "strings",
+          "path": "tools/strings.yaml",
+          "sha256": "254529ed72791230cb6fc7e3e661a9a5da89cf1633a97df528719e60ea0af833"
+        },
+        {
+          "name": "subfinder",
+          "path": "tools/subfinder.yaml",
+          "sha256": "93445d505df410e3bca858b68646658aad145e94a348117baaf48f1c2213572c"
+        },
+        {
+          "name": "wafw00f",
+          "path": "tools/wafw00f.yaml",
+          "sha256": "3ed92fe5acfb7fd620a1ddaa731e7f9e5731d4d9ffe104ac97941b66affd3037"
+        },
+        {
+          "name": "waybackurls",
+          "path": "tools/waybackurls.yaml",
+          "sha256": "119c90a0736ae9cb7a950aeb03ac5fdd790a910ef9058c6456f4cdd6457f7893"
+        },
+        {
+          "name": "wget",
+          "path": "tools/wget.yaml",
+          "sha256": "ca96a1820da76f6c3bf64e330b1097f1727ce5bf50b422e50b40abf0f8af2ecf"
+        },
+        {
+          "name": "wpscan",
+          "path": "tools/wpscan.yaml",
+          "sha256": "67474fdbd1c710c16c6f7d81fa51c41c40ce2c859014ddea539b6afaaea68794"
+        },
+        {
+          "name": "x8",
+          "path": "tools/x8.yaml",
+          "sha256": "9f6e1c3ec6829e21dfd9e5fe853b6fdbbb9b9b8055793d6e1e6ca851d360a25e"
+        },
+        {
+          "name": "xsser",
+          "path": "tools/xsser.yaml",
+          "sha256": "1070e116696b184f63a6f235a3964a8261c5e6f723bab5bc7ab393d87397d3cb"
+        },
+        {
+          "name": "zap",
+          "path": "tools/zap.yaml",
+          "sha256": "6d513d820cf15a08f8a5ff89671122c9f73e57a9a1a97cf4c8bba07bf91b7720"
+        }
+      ],
+      "skills": [
+        {
+          "name": "active-directory-attack",
+          "path": "skills/active-directory-attack/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "25101e4ae04f1291c83d8fdf2ec39855962bf1972151a9e4e2bb5c6b21b6fbf6"
+        },
+        {
+          "name": "ai-llm-app-attack",
+          "path": "skills/ai-llm-app-attack/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "d650793fc3aef9f7d1626c664599d5124dd5e0ce2e18fa975efa005ebd44bdc4"
+        },
+        {
+          "name": "attack-surface-recon",
+          "path": "skills/attack-surface-recon/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "3e912b0d26c5ce817af9b852ec9dd95fa27ae14aeddc8dfdd058d0d313c292c3"
+        },
+        {
+          "name": "capability-primitive-search",
+          "path": "skills/capability-primitive-search/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "498f0d83fcbf90271c5f6c939bb06c9c1619f33e6345ecdbaa74bcb0170a7f7d"
+        },
+        {
+          "name": "component-vuln-intel",
+          "path": "skills/component-vuln-intel/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "e356fd5c47ce65c9f8627f25fddffc27c8be69e8c7ee1ba74ecaec4529c46d78"
+        },
+        {
+          "name": "pentest-agent-os",
+          "path": "skills/pentest-agent-os/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "92a87b48e8fbccb41422983be76cb4662c6614703b9d1b2aac13f772df64b180"
+        },
+        {
+          "name": "pentest-output-standards",
+          "path": "skills/pentest-output-standards/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "4ce50b2db9f0a7c0ff075a50b472284e738d7a573e2aa3b1f5fad97339067763"
+        },
+        {
+          "name": "pentest-verification",
+          "path": "skills/pentest-verification/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "633e5dc3333244a0c75cc3a4aa731c667d2d3de50f503074dcce744794bb28bc"
+        },
+        {
+          "name": "post-exploitation",
+          "path": "skills/post-exploitation/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "c2487666c71ca115ac400aaf0af0f9f84b0d4d1dc16242a79eca812828e2a455"
+        },
+        {
+          "name": "proxy-tool-bootstrap",
+          "path": "skills/proxy-tool-bootstrap/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "3f7fa54f0ab041237e673554a0ff9fe81c3c1c47ef569d68408a73d514fd4d9d"
+        },
+        {
+          "name": "redteam-opsec",
+          "path": "skills/redteam-opsec/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "cc5cadb1c34da0c85d88f4afad76c6920cf529211015d20810bb38df2c38a7be"
+        },
+        {
+          "name": "source-code-hunting",
+          "path": "skills/source-code-hunting/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "289bd5b4e4f58c032daf8ffb3e801646f4c9abf78889231fcd4c86b930937bb2"
+        },
+        {
+          "name": "specialized-attack-playbooks",
+          "path": "skills/specialized-attack-playbooks/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "432d84daa59b03cbb6ff44415e158e7be97a33f697a37b048ad89769432e7905"
+        },
+        {
+          "name": "unlimited-attack-scope",
+          "path": "skills/unlimited-attack-scope/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "cbdc3ef25580d6d5ce9f47a07365e81a0503c73e0f854f8a77d66efdf4e9cf8a"
+        },
+        {
+          "name": "web-attack-methods",
+          "path": "skills/web-attack-methods/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "340c0b1f581d5b611d34a89e1da80e625d34d2fbf080f159d1dff31df3ee8904"
+        },
+        {
+          "name": "zero-day-discovery",
+          "path": "skills/zero-day-discovery/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "bd559cf5e3e67c66e0efe2e455356151acba67ebf44d6efa7bb46f414127f5fd"
+        }
+      ]
+    },
+    {
+      "mode": "supervisor",
+      "path": "profiles/supervisor.json",
+      "version": "1.0.0",
+      "sha256": "509fd11e10ddbe47f86d3aa68dd989c90f2deea1e7947e8437e98da5519780f5",
+      "prompt": null,
+      "roles": [
+        {
+          "role": "recon",
+          "tools": [
+            "amass",
+            "api-schema-analyzer",
+            "arjun",
+            "arp-scan",
+            "bloodhound",
+            "clair",
+            "curl",
+            "dalfox",
+            "dirsearch",
+            "dnsenum",
+            "dnslog",
+            "dotdotpwn",
+            "enum4linux-ng",
+            "ffuf",
+            "fierce",
+            "fscan",
+            "gau",
+            "graphql-scanner",
+            "hashcat",
+            "hashpump",
+            "http-framework-test",
+            "hydra",
+            "impacket",
+            "jaeles",
+            "john",
+            "jwt-analyzer",
+            "katana",
+            "linpeas",
+            "masscan",
+            "metasploit",
+            "msfvenom",
+            "nbtscan",
+            "netexec",
+            "nikto",
+            "nmap",
+            "nuclei",
+            "pacu",
+            "paramspider",
+            "responder",
+            "rpcclient",
+            "rustscan",
+            "smbmap",
+            "sqlmap",
+            "strings",
+            "subfinder",
+            "wafw00f",
+            "waybackurls",
+            "wget",
+            "wpscan",
+            "x8",
+            "xsser",
+            "zap"
+          ]
+        },
+        {
+          "role": "validation",
+          "tools": [
+            "amass",
+            "api-schema-analyzer",
+            "arjun",
+            "arp-scan",
+            "bloodhound",
+            "clair",
+            "curl",
+            "dalfox",
+            "dirsearch",
+            "dnsenum",
+            "dnslog",
+            "dotdotpwn",
+            "enum4linux-ng",
+            "ffuf",
+            "fierce",
+            "fscan",
+            "gau",
+            "graphql-scanner",
+            "hashcat",
+            "hashpump",
+            "http-framework-test",
+            "hydra",
+            "impacket",
+            "jaeles",
+            "john",
+            "jwt-analyzer",
+            "katana",
+            "linpeas",
+            "masscan",
+            "metasploit",
+            "msfvenom",
+            "nbtscan",
+            "netexec",
+            "nikto",
+            "nmap",
+            "nuclei",
+            "pacu",
+            "paramspider",
+            "responder",
+            "rpcclient",
+            "rustscan",
+            "smbmap",
+            "sqlmap",
+            "strings",
+            "subfinder",
+            "wafw00f",
+            "waybackurls",
+            "wget",
+            "wpscan",
+            "x8",
+            "xsser",
+            "zap"
+          ]
+        },
+        {
+          "role": "reporting",
+          "tools": [
+            "amass",
+            "api-schema-analyzer",
+            "arjun",
+            "arp-scan",
+            "bloodhound",
+            "clair",
+            "curl",
+            "dalfox",
+            "dirsearch",
+            "dnsenum",
+            "dnslog",
+            "dotdotpwn",
+            "enum4linux-ng",
+            "ffuf",
+            "fierce",
+            "fscan",
+            "gau",
+            "graphql-scanner",
+            "hashcat",
+            "hashpump",
+            "http-framework-test",
+            "hydra",
+            "impacket",
+            "jaeles",
+            "john",
+            "jwt-analyzer",
+            "katana",
+            "linpeas",
+            "masscan",
+            "metasploit",
+            "msfvenom",
+            "nbtscan",
+            "netexec",
+            "nikto",
+            "nmap",
+            "nuclei",
+            "pacu",
+            "paramspider",
+            "responder",
+            "rpcclient",
+            "rustscan",
+            "smbmap",
+            "sqlmap",
+            "strings",
+            "subfinder",
+            "wafw00f",
+            "waybackurls",
+            "wget",
+            "wpscan",
+            "x8",
+            "xsser",
+            "zap"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "name": "amass",
+          "path": "tools/amass.yaml",
+          "sha256": "aab56288b3e5322d58de6efa5691baecf164ed9f1ad44aa0f47995bd9cf27ad7"
+        },
+        {
+          "name": "api-schema-analyzer",
+          "path": "tools/api-schema-analyzer.yaml",
+          "sha256": "7baf265a07030407346f0eee174f421141e10051e636bedda692ebb29307a473"
+        },
+        {
+          "name": "arjun",
+          "path": "tools/arjun.yaml",
+          "sha256": "a0492585eee99f09dd1f1d6445ee54eebc915f1f383a107cb828d331935f2c53"
+        },
+        {
+          "name": "arp-scan",
+          "path": "tools/arp-scan.yaml",
+          "sha256": "82d32af0d2a50a8dd068431d3fe27b0b119469ec4c9aab7a18491abf10b89bdb"
+        },
+        {
+          "name": "bloodhound",
+          "path": "tools/bloodhound.yaml",
+          "sha256": "5e1b6faa708e395e4bb6c01e7fc0e3d65dbe17ec4096150225f28671e365c832"
+        },
+        {
+          "name": "clair",
+          "path": "tools/clair.yaml",
+          "sha256": "9a52a2ad8a670bd49e21fc525b70a9fb9a61b2ac0c91ddc8ad3666759fc8fb9c"
+        },
+        {
+          "name": "curl",
+          "path": "tools/curl.yaml",
+          "sha256": "6e89e40373ef30aa0694ccf4d23422ab2f92000e45e0dd260efb532c74b0f6e6"
+        },
+        {
+          "name": "dalfox",
+          "path": "tools/dalfox.yaml",
+          "sha256": "cfff8ec766b5e22a84e6a41ace291be779e59bb916de4d9849f4a16698143d6e"
+        },
+        {
+          "name": "dirsearch",
+          "path": "tools/dirsearch.yaml",
+          "sha256": "dabb7c217da87d8bede38d7137cde52feecb909bf64ac74c7d09d00183b28ab0"
+        },
+        {
+          "name": "dnsenum",
+          "path": "tools/dnsenum.yaml",
+          "sha256": "94b35b3fc614104bd8948aeb32b1b590c74f105fa712acfdf921e53717a30b6d"
+        },
+        {
+          "name": "dnslog",
+          "path": "tools/dnslog.yaml",
+          "sha256": "177c96d38243e7da83f8e827fea2c9969dcbdf01ed88ab456b9abb8bed6fe2c4"
+        },
+        {
+          "name": "dotdotpwn",
+          "path": "tools/dotdotpwn.yaml",
+          "sha256": "909edd7814fdae113bba00ffb823e69d3e39f4aa3ac546a01d382a860e21000c"
+        },
+        {
+          "name": "enum4linux-ng",
+          "path": "tools/enum4linux-ng.yaml",
+          "sha256": "9f2e16a399962beed09fd309e062ce3d0f23a330b225f1526e02e03aa59550f9"
+        },
+        {
+          "name": "ffuf",
+          "path": "tools/ffuf.yaml",
+          "sha256": "2bae28815274cb7f698135849a25797e3dfbaab5f43aa3998b686dd99fdb02dc"
+        },
+        {
+          "name": "fierce",
+          "path": "tools/fierce.yaml",
+          "sha256": "ba31cb18c448ad0a9933b862c1ed4c9bfbe7e0847744dc4de068a482ce6c9dc6"
+        },
+        {
+          "name": "fscan",
+          "path": "tools/fscan.yaml",
+          "sha256": "a350335605583e986b28117ed59bad5a6479b2112afbca5c95ca42a2408e9d1f"
+        },
+        {
+          "name": "gau",
+          "path": "tools/gau.yaml",
+          "sha256": "7e71354949d2ba5d2c1c36d8d3c45b058657adc9ae0a6669d52f2c70b00d0c76"
+        },
+        {
+          "name": "graphql-scanner",
+          "path": "tools/graphql-scanner.yaml",
+          "sha256": "681bd3cbd96d5ad092fe2ab9b0e676b6db42bafff32daf2a79c407151c323d25"
+        },
+        {
+          "name": "hashcat",
+          "path": "tools/hashcat.yaml",
+          "sha256": "e60fa22bc1692ce5fc082b1a8f6ed2d685b4325550229fede655c2b2d3a5eff8"
+        },
+        {
+          "name": "hashpump",
+          "path": "tools/hashpump.yaml",
+          "sha256": "338275653f4d8040bc514b68e5cc601410a9dadef3104098c1e6827e276344a3"
+        },
+        {
+          "name": "http-framework-test",
+          "path": "tools/http-framework-test.yaml",
+          "sha256": "1646d7fae8c7e00531462bed099a79e21a1c62b9eb1e41df59036674e89e8809"
+        },
+        {
+          "name": "hydra",
+          "path": "tools/hydra.yaml",
+          "sha256": "f225870d774858fd1963739fd580da744bbbc34a5c5ee7d65ad0e9206997fc07"
+        },
+        {
+          "name": "impacket",
+          "path": "tools/impacket.yaml",
+          "sha256": "3c996ad08b8d7fd87385a90d900ab581996d9e103b6970c2772a2b9e3917f27e"
+        },
+        {
+          "name": "jaeles",
+          "path": "tools/jaeles.yaml",
+          "sha256": "089c06c432efda33b78cebbe00b6137832095716bee8adb4064c2627705054d5"
+        },
+        {
+          "name": "john",
+          "path": "tools/john.yaml",
+          "sha256": "0739e0721875ec5f2a60c7a7a2805f30c0a52f7f639feace93967eacd777a367"
+        },
+        {
+          "name": "jwt-analyzer",
+          "path": "tools/jwt-analyzer.yaml",
+          "sha256": "1bc9b58b52842885e9b5f21dc350225dbb666dfbecf9c97c9778aba7de3915b4"
+        },
+        {
+          "name": "katana",
+          "path": "tools/katana.yaml",
+          "sha256": "4de5f3c58e85556a70a18bfc820d8439c7154f572d982c89852a1bacaa76d9ac"
+        },
+        {
+          "name": "linpeas",
+          "path": "tools/linpeas.yaml",
+          "sha256": "bc6f03239753415ef8a3063634ff040716d7220fa39c280c5186ed0397275065"
+        },
+        {
+          "name": "masscan",
+          "path": "tools/masscan.yaml",
+          "sha256": "8fd1bbe07d9a2370b85425215bdd6684c62eb86d95a2021cd2307e32cbae314e"
+        },
+        {
+          "name": "metasploit",
+          "path": "tools/metasploit.yaml",
+          "sha256": "7b5812792de9c10733f5d2868d036aab92ff3a70542166fe0d07dbfe1ada28ba"
+        },
+        {
+          "name": "msfvenom",
+          "path": "tools/msfvenom.yaml",
+          "sha256": "f792b3f3bd2c87c18f09c1b71604153abd7b8dadc7aa55b609f26ba5e2788bc3"
+        },
+        {
+          "name": "nbtscan",
+          "path": "tools/nbtscan.yaml",
+          "sha256": "ff1b93dfe475820ef632b0f8f95622c584f05fece29330157bd51fd762e1f036"
+        },
+        {
+          "name": "netexec",
+          "path": "tools/netexec.yaml",
+          "sha256": "c9b0548297a4d8491bc3b6603ea13834f9e951d584abb01d06139a6d16dbd4df"
+        },
+        {
+          "name": "nikto",
+          "path": "tools/nikto.yaml",
+          "sha256": "9d4e1c8a2c5056b9e08755d5c78b5af911ba1de938a78c03d787c59affc1a272"
+        },
+        {
+          "name": "nmap",
+          "path": "tools/nmap.yaml",
+          "sha256": "6071d855994cea4d54698625a79598e4ba83254a29bf74ceaee97efcad53245d"
+        },
+        {
+          "name": "nuclei",
+          "path": "tools/nuclei.yaml",
+          "sha256": "d5f56e69f0f9647f6c4d959e3507e628ccccef41f49f2dccf4903f3bfd1aa95c"
+        },
+        {
+          "name": "pacu",
+          "path": "tools/pacu.yaml",
+          "sha256": "116da6ffaee4efec646e738504fa897465609c069c850e005c4e71830842196f"
+        },
+        {
+          "name": "paramspider",
+          "path": "tools/paramspider.yaml",
+          "sha256": "46ea41c52eaba3d39f4a042b75ae987ec00e4d3b99a489c7bb5574ff21814bd1"
+        },
+        {
+          "name": "responder",
+          "path": "tools/responder.yaml",
+          "sha256": "12b1599cf9553f338f4752bc4c4ce705cc3cb1dd00fd2594ff4b2680f5477737"
+        },
+        {
+          "name": "rpcclient",
+          "path": "tools/rpcclient.yaml",
+          "sha256": "4a964110b14a33fa0e6c7e9bf4f855782470f8cebfc744481f3fe340a5048327"
+        },
+        {
+          "name": "rustscan",
+          "path": "tools/rustscan.yaml",
+          "sha256": "f605e038ef98c02cba5d99dc58ed10bd393cbeb47cc580c71279c48dea4c33c3"
+        },
+        {
+          "name": "smbmap",
+          "path": "tools/smbmap.yaml",
+          "sha256": "bb55cf3996a6c889a8ad50954c6c5a28c4b38491598e48c252acfe2f01049de6"
+        },
+        {
+          "name": "sqlmap",
+          "path": "tools/sqlmap.yaml",
+          "sha256": "22cf1bc07c96cf7cc8741478e2bf48aa061cac84320eea56a05bd82fd39550e1"
+        },
+        {
+          "name": "strings",
+          "path": "tools/strings.yaml",
+          "sha256": "254529ed72791230cb6fc7e3e661a9a5da89cf1633a97df528719e60ea0af833"
+        },
+        {
+          "name": "subfinder",
+          "path": "tools/subfinder.yaml",
+          "sha256": "93445d505df410e3bca858b68646658aad145e94a348117baaf48f1c2213572c"
+        },
+        {
+          "name": "wafw00f",
+          "path": "tools/wafw00f.yaml",
+          "sha256": "3ed92fe5acfb7fd620a1ddaa731e7f9e5731d4d9ffe104ac97941b66affd3037"
+        },
+        {
+          "name": "waybackurls",
+          "path": "tools/waybackurls.yaml",
+          "sha256": "119c90a0736ae9cb7a950aeb03ac5fdd790a910ef9058c6456f4cdd6457f7893"
+        },
+        {
+          "name": "wget",
+          "path": "tools/wget.yaml",
+          "sha256": "ca96a1820da76f6c3bf64e330b1097f1727ce5bf50b422e50b40abf0f8af2ecf"
+        },
+        {
+          "name": "wpscan",
+          "path": "tools/wpscan.yaml",
+          "sha256": "67474fdbd1c710c16c6f7d81fa51c41c40ce2c859014ddea539b6afaaea68794"
+        },
+        {
+          "name": "x8",
+          "path": "tools/x8.yaml",
+          "sha256": "9f6e1c3ec6829e21dfd9e5fe853b6fdbbb9b9b8055793d6e1e6ca851d360a25e"
+        },
+        {
+          "name": "xsser",
+          "path": "tools/xsser.yaml",
+          "sha256": "1070e116696b184f63a6f235a3964a8261c5e6f723bab5bc7ab393d87397d3cb"
+        },
+        {
+          "name": "zap",
+          "path": "tools/zap.yaml",
+          "sha256": "6d513d820cf15a08f8a5ff89671122c9f73e57a9a1a97cf4c8bba07bf91b7720"
+        }
+      ],
+      "skills": [
+        {
+          "name": "active-directory-attack",
+          "path": "skills/active-directory-attack/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "25101e4ae04f1291c83d8fdf2ec39855962bf1972151a9e4e2bb5c6b21b6fbf6"
+        },
+        {
+          "name": "ai-llm-app-attack",
+          "path": "skills/ai-llm-app-attack/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "d650793fc3aef9f7d1626c664599d5124dd5e0ce2e18fa975efa005ebd44bdc4"
+        },
+        {
+          "name": "attack-surface-recon",
+          "path": "skills/attack-surface-recon/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "3e912b0d26c5ce817af9b852ec9dd95fa27ae14aeddc8dfdd058d0d313c292c3"
+        },
+        {
+          "name": "capability-primitive-search",
+          "path": "skills/capability-primitive-search/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "498f0d83fcbf90271c5f6c939bb06c9c1619f33e6345ecdbaa74bcb0170a7f7d"
+        },
+        {
+          "name": "component-vuln-intel",
+          "path": "skills/component-vuln-intel/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "e356fd5c47ce65c9f8627f25fddffc27c8be69e8c7ee1ba74ecaec4529c46d78"
+        },
+        {
+          "name": "pentest-agent-os",
+          "path": "skills/pentest-agent-os/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "92a87b48e8fbccb41422983be76cb4662c6614703b9d1b2aac13f772df64b180"
+        },
+        {
+          "name": "pentest-output-standards",
+          "path": "skills/pentest-output-standards/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "4ce50b2db9f0a7c0ff075a50b472284e738d7a573e2aa3b1f5fad97339067763"
+        },
+        {
+          "name": "pentest-verification",
+          "path": "skills/pentest-verification/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "633e5dc3333244a0c75cc3a4aa731c667d2d3de50f503074dcce744794bb28bc"
+        },
+        {
+          "name": "post-exploitation",
+          "path": "skills/post-exploitation/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "c2487666c71ca115ac400aaf0af0f9f84b0d4d1dc16242a79eca812828e2a455"
+        },
+        {
+          "name": "proxy-tool-bootstrap",
+          "path": "skills/proxy-tool-bootstrap/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "3f7fa54f0ab041237e673554a0ff9fe81c3c1c47ef569d68408a73d514fd4d9d"
+        },
+        {
+          "name": "redteam-opsec",
+          "path": "skills/redteam-opsec/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "cc5cadb1c34da0c85d88f4afad76c6920cf529211015d20810bb38df2c38a7be"
+        },
+        {
+          "name": "source-code-hunting",
+          "path": "skills/source-code-hunting/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "289bd5b4e4f58c032daf8ffb3e801646f4c9abf78889231fcd4c86b930937bb2"
+        },
+        {
+          "name": "specialized-attack-playbooks",
+          "path": "skills/specialized-attack-playbooks/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "432d84daa59b03cbb6ff44415e158e7be97a33f697a37b048ad89769432e7905"
+        },
+        {
+          "name": "unlimited-attack-scope",
+          "path": "skills/unlimited-attack-scope/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "cbdc3ef25580d6d5ce9f47a07365e81a0503c73e0f854f8a77d66efdf4e9cf8a"
+        },
+        {
+          "name": "web-attack-methods",
+          "path": "skills/web-attack-methods/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "340c0b1f581d5b611d34a89e1da80e625d34d2fbf080f159d1dff31df3ee8904"
+        },
+        {
+          "name": "zero-day-discovery",
+          "path": "skills/zero-day-discovery/SKILL.md",
+          "files": [
+            "SKILL.md"
+          ],
+          "sha256": "bd559cf5e3e67c66e0efe2e455356151acba67ebf44d6efa7bb46f414127f5fd"
+        }
+      ]
+    }
+  ]
+}
