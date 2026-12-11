@@ -69,6 +69,17 @@ export async function startSupervisorRun({
 			return status;
 		})());
 
+	const steer = async (text) => {
+		const trimmed = String(text ?? "").trim();
+		if (status !== "running") return { ok: false, reason: status };
+		if (!trimmed) return { ok: false, reason: "empty instruction" };
+		const options = { expandPromptTemplates: false };
+		if (orchestration.session.isStreaming) options.streamingBehavior = "steer";
+		await orchestration.session.prompt(trimmed, options);
+		emit({ type: "user_steer", text: trimmed });
+		return { ok: true };
+	};
+
 	const result = (async () => {
 		const error = await prompt;
 		if (cancelPromise) await cancelPromise;
@@ -139,6 +150,7 @@ export async function startSupervisorRun({
 			return () => listeners.delete(listener);
 		},
 		cancel,
+		steer,
 		result,
 	};
 }

@@ -1,7 +1,7 @@
-// Penny TUI: /supervisor collects one task, runs the host model runtime, and saves the report.
+// Penny TUI: /supervisor starts a background run; a widget streams while commands control it.
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { displayText, showText } from "../history.js";
+import { displayText } from "../history.js";
 import { SUPERVISOR_FORMAT, saveSupervisorRecord } from "../records.mjs";
 import { resolveModelContext } from "./runtime-model.mjs";
 import { parseSupervisorArgs, splitScope } from "./supervisor-args.mjs";
@@ -9,31 +9,40 @@ import { buildSupervisorReport } from "./supervisor-report.mjs";
 import { DEFAULT_MAX_TRANSFERS, startSupervisorRun } from "./supervisor-run.mjs";
 import { createFeed } from "./supervisor-view.mjs";
 
+const WIDGET_KEY = "penny-supervisor";
+const STATUS_LABEL = { completed: "已完成", cancelled: "已取消", failed: "失败" };
+
 export default function supervisor(pi, deps = {}) {
 	const resolveModel = deps.resolveModel ?? resolveModelContext;
 	const start = deps.start ?? startSupervisorRun;
 	const save = deps.save ?? saveSupervisorRecord;
-	let active = false;
+	let active = null;
+	const getActive = () => active;
+	const setActive = (value) => {
+		active = value;
+	};
 
 	pi.registerCommand("supervisor", {
-		description: "Route one task to Penny specialists: /supervisor <task>",
-		handler: (args, ctx) =>
-			runCommand(pi, ctx, args, {
-				resolveModel,
-				start,
-				save,
-				isActive: () => active,
-				setActive: (value) => {
-					active = value;
-				},
-			}),
+		description: "Start the Penny supervisor in the background: /supervisor <task>",
+		handler: (args, ctx) => startCommand(pi, ctx, args, { resolveModel, start, save, getActive, setActive }),
+	});
+	pi.registerCommand("supervisor-cancel", {
+		description: "Cancel the running Penny supervisor",
+		handler: (_args, ctx) => cancelCommand(ctx, getActive),
+	});
+	pi.registerCommand("supervisor-steer", {
+		description: "Add an instruction to the running supervisor: /supervisor-steer <text>",
+		handler: (args, ctx) => steerCommand(ctx, getActive, args),
+	});
+	pi.on("session_shutdown", () => {
+		void getActive()?.run.cancel();
 	});
 }
 
-async function runCommand(pi, ctx, args, deps) {
+async function startCommand(pi, ctx, args, deps) {
 	if (ctx.mode !== "tui") throw new Error("Penny supervisor requires the interactive terminal");
 	const ui = ctx.ui;
-	if (deps.isActive()) return ui.notify("penny-supervisor: 已有一轮在运行；按 Esc 取消它。", "warning");
+	if (deps.getActive()) return ui.notify("penny-supervisor: 已有一轮在运行；/supervisor-cancel 取消它。", "warning");
 
 	let { objective } = parseSupervisorArgs(args);
 	if (!objective.trim()) objective = (await ui.editor("Penny supervisor · 任务描述（必填）")) ?? "";
@@ -73,9 +82,22 @@ async function runCommand(pi, ctx, args, deps) {
 		return ui.notify(displayText(`supervisor 启动失败：${error.message}`), "error");
 	}
 
-	deps.setActive(true);
-	const feed = createFeed();
-	let requestRender = () => {};
+	const entry = { run, feed: createFeed(), watch: null };
+	entry.watch = attachWidget(ui, run, entry.feed);
+	deps.setActive(entry);
+	ui.notify("supervisor 已启动；/supervisor-cancel 取消，/supervisor-steer <文本> 追加指令。", "info");
+
+	void run.result
+		.then((outcome) => finish(pi, ctx, entry, outcome, deps.save, deps.setActive))
+		.catch((error) => {
+			entry.watch.dispose();
+			deps.setActive(null);
+			ui.notify(displayText(`supervisor 收尾失败：${error.message}`), "error");
+		});
+}
+
+function attachWidget(ui, run, feed) {
+	let render = () => {};
 	let scheduled;
 	const off = run.subscribe?.((update) => {
 		feed.apply(update);
@@ -83,50 +105,66 @@ async function runCommand(pi, ctx, args, deps) {
 		// Token updates arrive faster than the terminal can repaint; coalesce them.
 		scheduled = setTimeout(() => {
 			scheduled = undefined;
-			requestRender();
+			render();
 		}, 50);
 	}) ?? (() => {});
-	try {
-		const overlay = ui.custom(
-			(tui, _theme, kb, done) => {
-				requestRender = () => tui.requestRender();
-				void run.result.then(
-					() => done(),
-					() => done(),
-				);
-				return {
-					invalidate() {},
-					render(width) {
-						return feed.render(run, width, tui.terminal.rows ?? 24);
-					},
-					handleInput(data) {
-						if (!kb.matches(data, "tui.select.cancel")) return;
-						void run.cancel().then(
-							() => tui.requestRender(),
-							() => tui.requestRender(),
-						);
-						// Show the cancelling state before the process-exit wait can take time.
-						tui.requestRender();
-					},
-				};
+	ui.setWidget(WIDGET_KEY, (tui) => {
+		render = () => tui.requestRender();
+		return {
+			invalidate() {},
+			render(width) {
+				return feed.render(run, width, tui.terminal.rows ?? 24);
 			},
-			{ overlay: true, overlayOptions: { width: "100%" } },
-		);
-		const [outcome] = await Promise.all([run.result, overlay]);
-		const report = buildSupervisorReport(outcome);
-		try {
-			deps.save(resolve(ctx.cwd, process.env.PENNY_STORE_DIR ?? join(homedir(), ".penny", "runs")), {
-				format: SUPERVISOR_FORMAT,
-				...toRecord(outcome, report),
-			});
-		} catch (error) {
-			ui.notify(displayText(`报告未保存：${error.message}`), "warning");
-		}
-		await showText(ui, displayText(report));
-	} finally {
-		if (scheduled) clearTimeout(scheduled);
-		off();
-		deps.setActive(false);
+		};
+	});
+	return {
+		dispose() {
+			if (scheduled) clearTimeout(scheduled);
+			off();
+			ui.setWidget(WIDGET_KEY, undefined);
+		},
+	};
+}
+
+async function finish(pi, ctx, entry, outcome, save, setActive) {
+	entry.watch.dispose();
+	setActive(null);
+	const report = buildSupervisorReport(outcome);
+	const store = resolve(ctx.cwd, process.env.PENNY_STORE_DIR ?? join(homedir(), ".penny", "runs"));
+	let saved = true;
+	try {
+		save(store, { format: SUPERVISOR_FORMAT, ...toRecord(outcome, report) });
+	} catch (error) {
+		saved = false;
+		ctx.ui.notify(displayText(`报告未保存：${error.message}`), "warning");
+	}
+	const label = STATUS_LABEL[outcome.status] ?? outcome.status;
+	ctx.ui.notify(
+		saved
+			? `supervisor ${label} · ${outcome.runId}；/penny-history 查看报告`
+			: `supervisor ${label} · ${outcome.runId}（报告未保存）`,
+		"info",
+	);
+}
+
+async function cancelCommand(ctx, getActive) {
+	const entry = getActive();
+	if (!entry) return ctx.ui.notify("没有正在运行的 supervisor", "info");
+	const status = await entry.run.cancel();
+	ctx.ui.notify(`supervisor ${status === "cancelled" ? "已取消" : "停止失败"}`, "info");
+}
+
+async function steerCommand(ctx, getActive, args) {
+	const text = String(args ?? "").trim();
+	if (!text) return ctx.ui.notify("用法：/supervisor-steer <追加指令>", "warning");
+	const entry = getActive();
+	if (!entry) return ctx.ui.notify("没有正在运行的 supervisor", "info");
+	try {
+		const result = await entry.run.steer(text);
+		if (!result.ok) return ctx.ui.notify(`无法追加指令：${result.reason}`, "warning");
+		ctx.ui.notify("已追加给 supervisor", "info");
+	} catch (error) {
+		ctx.ui.notify(displayText(`追加失败：${error.message}`), "error");
 	}
 }
 

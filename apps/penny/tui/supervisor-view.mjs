@@ -19,6 +19,10 @@ export function createFeed({ maxLines = 200, previewChars = 160 } = {}) {
 				push(`↳ 专家 ${update.agent}#${update.index} 开始`);
 				return;
 			}
+			if (update.type === "user_steer") {
+				push(`用户: ${clip(update.text, 120)}`);
+				return;
+			}
 			const { source, agent, index, event } = update;
 			const prefix = source === "child" ? `[${agent}#${index}] ` : "";
 			const key = source === "child" ? `child:${agent}:${index}` : "supervisor";

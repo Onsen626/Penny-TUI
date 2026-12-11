@@ -214,3 +214,40 @@ function messageText(message) {
 		.map((block) => block.text)
 		.join("");
 }
+
+test("steer forwards an instruction to a streaming supervisor", async () => {
+	const prompts = [];
+	const orchestration = {
+		session: {
+			isStreaming: true,
+			prompt: async (text, options) => {
+				prompts.push({ text, options });
+			},
+			getLastAssistantText: () => "",
+			dispose() {},
+		},
+		transfers: [],
+		executions: [],
+		processes: { size: 0 },
+		async abort() {},
+		async waitForProcessesExit() {
+			return true;
+		},
+		getDeliverable: () => undefined,
+		dispose() {},
+	};
+	const run = await startSupervisorRun({
+		objective: "route it",
+		scope: ["192.0.2.1"],
+		model: { provider: "faux", id: "alpha" },
+		modelRuntime: {},
+		create: async () => orchestration,
+	});
+	const result = await run.steer("focus on the gateway");
+	assert.deepEqual(result, { ok: true });
+	assert.deepEqual(prompts[1], {
+		text: "focus on the gateway",
+		options: { expandPromptTemplates: false, streamingBehavior: "steer" },
+	});
+	await run.result;
+});
