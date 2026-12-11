@@ -6,6 +6,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { getKeybindings } from "@earendil-works/pi-tui";
 import history from "../../history.js";
+import { FindingError } from "../../finding-run.mjs";
+import { readFindingReport } from "../../findings.mjs";
 import { SUPERVISOR_FORMAT, saveSupervisorRecord, showRun } from "../../records.mjs";
 import { buildSupervisorReport } from "../supervisor-report.mjs";
 
@@ -78,6 +80,15 @@ test("a damaged supervisor file is corrupt, not silently accepted", (t) => {
 	assert.equal(showRun(store, runId).state, "corrupt");
 	writeFileSync(join(store, runId, "supervisor.json"), JSON.stringify({ ...record, report: "" }));
 	assert.equal(showRun(store, runId).state, "corrupt");
+});
+
+test("a supervisor run is not a Finding run", (t) => {
+	const { store } = fixture(t);
+	saveSupervisorRecord(store, record);
+	assert.throws(
+		() => readFindingReport({ store, runId }),
+		(error) => error instanceof FindingError && error.state === "not_a_finding_run",
+	);
 });
 
 test("completed, cancelled and failed reports survive read-back", (t) => {

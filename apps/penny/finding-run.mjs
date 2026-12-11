@@ -12,6 +12,8 @@ export class FindingError extends Error {
 export function loadFindingRun(store, runId) {
 	const saved = readArchivedRun(store, runId);
 	if (saved.state !== "available") throw new FindingError(saved.state, saved.location);
+	if (saved.kind === "supervisor")
+		throw new FindingError("not_a_finding_run", "Supervisor runs have no Findings; view them with /penny-history");
 	const { record, output } = saved;
 	const { taskId, agentId, toolCallId, result } = record;
 	const dir = join(store, runId);
