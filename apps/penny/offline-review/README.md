@@ -1,6 +1,6 @@
 # Penny 离线资料复核
 
-Single 和 Supervisor 共用五份 Skill 和两项本地工具。Single 由一名复核人员阅读全部资料；Supervisor 的配置将阅读记录、归档证据和撰写报告分配给三个角色。调用方为选定角色打开一个 Pi 会话；人员之间的交接仍使用文本。
+Single 和 Supervisor 共用五份 Skill 和两项本地工具。Single 由一名复核人员阅读全部资料；Supervisor 的配置将阅读记录、归档证据和撰写报告分配给三个角色。调用方为选定角色打开一个 Penny 会话；人员之间的交接仍使用文本。
 
 本目录只处理离线资料；从 CyberStrikeAI 导入的真实渗透测试工具与 Skill 见 [../runtime](../runtime/README.md)。
 
@@ -33,7 +33,7 @@ node --test apps/penny/offline-review/review.test.mjs
 
 ## 打开角色会话
 
-应用通过 [`createReviewSession()`](session.mjs) 使用 Pi SDK。调用方提供选定的模型、对应的 `modelRuntime`、角色和资料路径。下面的示例假设应用已经配置模型，并在本目录导入会话入口：
+应用通过 [`createReviewSession()`](session.mjs) 使用 宿主 SDK。调用方提供选定的模型、对应的 `modelRuntime`、角色和资料路径。下面的示例假设应用已经配置模型，并在本目录导入会话入口：
 
 ```js
 import { createReviewSession } from "./session.mjs";
@@ -56,11 +56,11 @@ try {
 
 角色只加载配置分配给自己的 Skill；操作说明全文随系统提示交给模型。资料复核和报告编辑角色只注册读取工具，证据复核角色和 Single 的 `reviewer` 还注册归档工具。资料路径和归档路径由调用方指定，模型的工具参数中没有路径选项。读取结果按 UTF-8 文本交给模型，归档保留原始字节。选用远程模型时，提示和已读取的资料内容会发送给该模型提供方。
 
-会话使用内存记录，不加载用户扩展、默认 Skill 或内置命令工具，不自动分派任务。构建工作区的 Pi SDK 后，运行以下测试：
+会话使用内存记录，不加载用户扩展、默认 Skill 或内置命令工具，不自动分派任务。构建工作区的 宿主 SDK 后，运行以下测试：
 
 ```sh
 npm run build:offline
 node --test apps/penny/offline-review/*.test.mjs
 ```
 
-会话测试使用本地模型替身发出工具请求，通过真实 Pi 会话检查读取结果、归档文件和权限错误，不需要模型密钥。
+会话测试使用本地模型替身发出工具请求，通过真实 Penny 会话检查读取结果、归档文件和权限错误，不需要模型密钥。

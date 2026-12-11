@@ -26,7 +26,7 @@ export function loadRuntimeSkills(root, catalog) {
 	if (skills.diagnostics.length) throw new Error(skills.diagnostics.map((item) => item.message).join("\n"));
 	const loaded = new Set(skills.skills.map((skill) => skill.name));
 	for (const name of catalog.skills.keys()) {
-		if (!loaded.has(name)) throw new Error(`Pi did not load skill ${name}`);
+		if (!loaded.has(name)) throw new Error(`Penny did not load skill ${name}`);
 	}
 	return skills;
 }
@@ -77,7 +77,7 @@ export async function createRuntimeSession({
 		extensionFactories: [createToolSearchExtension()],
 	});
 	await extensions.reload();
-	if (extensions.getExtensions().errors.length) throw new Error("Pi tool search extension failed to initialize");
+	if (extensions.getExtensions().errors.length) throw new Error("The tool search extension failed to initialize");
 	const { session } = await createAgentSession({
 		cwd,
 		model,

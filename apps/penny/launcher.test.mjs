@@ -59,8 +59,8 @@ test("penny --help describes direct terminal startup and retained commands", () 
 	const result = spawnSync(launcher, ["--help"], { cwd: tmpdir(), encoding: "utf8", timeout: 5000 });
 	assert.ifError(result.error);
 	assert.equal(result.status, 0);
-	assert.match(result.stdout, /Open the Pi terminal directly/);
-	assert.doesNotMatch(result.stdout, /Single|penny-mode/);
+	assert.match(result.stdout, /Open the Penny terminal directly/);
+	assert.doesNotMatch(result.stdout, /Single|penny-mode|\bpi\b|π/i);
 	assert.match(result.stdout, /\/supervisor/);
 	assert.match(result.stdout, /\/penny-history/);
 });

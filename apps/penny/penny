@@ -3,7 +3,7 @@ set -eu
 
 if [ "$#" -eq 1 ] && [ "$1" = "--help" ]; then
 	printf '%s\n' 'Usage: penny [--penny-store DIR]' \
-		'Open the Pi terminal directly.' \
+		'Open the Penny terminal directly.' \
 		'Use /penny-history to inspect a run and /finding to view saved Findings.' \
 		'Use /supervisor to route one task to Penny specialists (needs a model).'
 	exit 0

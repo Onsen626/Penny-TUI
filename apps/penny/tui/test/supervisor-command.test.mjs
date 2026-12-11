@@ -181,7 +181,7 @@ test("no model or no host runtime is reported before starting", async (t) => {
 	const noModel = fixture(t, {
 		input: ["192.0.2.1"],
 		resolveModel: () => {
-			throw new Error("未选择模型：先在 Pi 中用 /model 选择一个模型");
+			throw new Error("未选择模型：先在 Penny 中用 /model 选择一个模型");
 		},
 	});
 	await noModel.commands.supervisor.handler("scan ports", noModel.ctx);
