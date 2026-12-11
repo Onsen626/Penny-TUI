@@ -1,5 +1,4 @@
 // Penny TUI: /supervisor collects one task, runs the host model runtime, and saves the report.
-import { truncateToWidth } from "@earendil-works/pi-tui";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { displayText, showText } from "../history.js";
@@ -8,6 +7,7 @@ import { resolveModelContext } from "./runtime-model.mjs";
 import { parseSupervisorArgs, splitScope } from "./supervisor-args.mjs";
 import { buildSupervisorReport } from "./supervisor-report.mjs";
 import { DEFAULT_MAX_TRANSFERS, startSupervisorRun } from "./supervisor-run.mjs";
+import { createFeed } from "./supervisor-view.mjs";
 
 export default function supervisor(pi, deps = {}) {
 	const resolveModel = deps.resolveModel ?? resolveModelContext;
@@ -74,9 +74,22 @@ async function runCommand(pi, ctx, args, deps) {
 	}
 
 	deps.setActive(true);
+	const feed = createFeed();
+	let requestRender = () => {};
+	let scheduled;
+	const off = run.subscribe?.((update) => {
+		feed.apply(update);
+		if (scheduled) return;
+		// Token updates arrive faster than the terminal can repaint; coalesce them.
+		scheduled = setTimeout(() => {
+			scheduled = undefined;
+			requestRender();
+		}, 50);
+	}) ?? (() => {});
 	try {
 		const overlay = ui.custom(
 			(tui, _theme, kb, done) => {
+				requestRender = () => tui.requestRender();
 				void run.result.then(
 					() => done(),
 					() => done(),
@@ -84,7 +97,7 @@ async function runCommand(pi, ctx, args, deps) {
 				return {
 					invalidate() {},
 					render(width) {
-						return renderProgress(run, width);
+						return feed.render(run, width, tui.terminal.rows ?? 24);
 					},
 					handleInput(data) {
 						if (!kb.matches(data, "tui.select.cancel")) return;
@@ -111,29 +124,10 @@ async function runCommand(pi, ctx, args, deps) {
 		}
 		await showText(ui, displayText(report));
 	} finally {
+		if (scheduled) clearTimeout(scheduled);
+		off();
 		deps.setActive(false);
 	}
-}
-
-function renderProgress(run, width) {
-	const labels = {
-		running: "运行中",
-		cancelling: "正在取消",
-		cancelled: "已取消",
-		stop_failed: "停止失败",
-	};
-	const lines = [
-		`Penny supervisor · ${run.runId}`,
-		`状态: ${labels[run.status] ?? run.status}`,
-		`任务: ${oneLine(run.objective)}`,
-		`委派: ${run.transfers.length} · 预算: ${run.maxTransfers}`,
-	];
-	if (run.status === "running") lines.push("Esc 取消");
-	return lines.map((line) => truncateToWidth(line, width));
-}
-
-function oneLine(text) {
-	return String(text ?? "").replace(/\s+/g, " ").trim();
 }
 
 function toRecord(outcome, report) {

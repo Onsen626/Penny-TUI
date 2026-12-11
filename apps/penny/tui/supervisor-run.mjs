@@ -24,7 +24,29 @@ export async function startSupervisorRun({
 	create = createSupervisorSession,
 }) {
 	const startedAt = Date.now();
-	const orchestration = await create({ scope, model, modelRuntime, maxTransfers, runId, root, cwd });
+	const listeners = new Set();
+	const buffered = [];
+	const attached = [];
+	const emit = (update) => {
+		buffered.push(update);
+		if (buffered.length > 500) buffered.shift();
+		for (const listener of listeners) listener(update);
+	};
+	const orchestration = await create({
+		scope,
+		model,
+		modelRuntime,
+		maxTransfers,
+		runId,
+		root,
+		cwd,
+		onChildSession: ({ agent, index, session }) => {
+			emit({ type: "child_start", agent, index });
+			if (session.subscribe) attached.push(session.subscribe((event) => emit({ source: "child", agent, index, event })));
+		},
+	});
+	if (orchestration.session.subscribe)
+		attached.push(orchestration.session.subscribe((event) => emit({ source: "supervisor", event })));
 	let status = "running";
 	let cancelPromise;
 	let cancelError;
@@ -62,6 +84,8 @@ export async function startSupervisorRun({
 		const executions = [...orchestration.executions];
 		const usage = collectUsage(orchestration);
 		const lastText = orchestration.session.getLastAssistantText() ?? "";
+		for (const off of attached) off();
+		attached.length = 0;
 		orchestration.dispose();
 
 		const cancelled = Boolean(cancelPromise);
@@ -108,6 +132,11 @@ export async function startSupervisorRun({
 		},
 		get liveProcesses() {
 			return orchestration.processes.size;
+		},
+		subscribe(listener) {
+			for (const update of buffered) listener(update);
+			listeners.add(listener);
+			return () => listeners.delete(listener);
 		},
 		cancel,
 		result,

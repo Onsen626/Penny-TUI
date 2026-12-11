@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { fauxAssistantMessage, fauxProvider, fauxToolCall, InMemoryCredentialStore, InMemoryModelsStore } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, InMemoryCredentialStore, InMemoryModelsStore } from "@earendil-works/pi-ai";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { fixture, shellTool } from "../../runtime/test/support.mjs";
 import { startSupervisorRun } from "../supervisor-run.mjs";
@@ -143,3 +143,74 @@ test("repeated cancel keeps one attempt and records stop_failed when processes d
 	assert.equal(outcome.status, "failed");
 	assert.equal(outcome.endReason, "stop_failed");
 });
+
+test("subscribers receive the supervisor and specialist streams", async (t) => {
+	const root = await fixture(t, {
+		tools: { echoer: shellTool() },
+		profiles: { supervisor: JSON.stringify({ version: "1.0.0", roles }) },
+	});
+	await mkdir(join(root, "prompts"), { recursive: true });
+	await writeFile(join(root, "prompts/orchestrator-supervisor.md"), "# Supervisor\n\nDelegate.\n");
+	const { modelRuntime, faux, alpha } = await fauxRuntime(t);
+	const queues = {
+		parent: [
+			fauxAssistantMessage(
+				[
+					fauxText("planning"),
+					fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Say hello" }),
+				],
+				{ stopReason: "toolUse" },
+			),
+			fauxAssistantMessage("done"),
+		],
+		child: [fauxAssistantMessage("child says hello")],
+	};
+	faux.setResponses(
+		Array.from({ length: 12 }, () => (context) => {
+			const side = JSON.stringify(context.messages).includes("Available specialists:") ? "parent" : "child";
+			const next = queues[side].shift();
+			assert.ok(next, `no scripted ${side} response left`);
+			return next;
+		}),
+	);
+
+	const run = await startSupervisorRun({
+		objective: "route it",
+		scope: ["192.0.2.1"],
+		model: alpha,
+		modelRuntime,
+		root,
+		cwd: root,
+	});
+	const updates = [];
+	const off = run.subscribe((update) => updates.push(update));
+	const outcome = await run.result;
+	off();
+
+	assert.equal(outcome.status, "completed");
+	assert.ok(
+		updates.some(
+			(update) =>
+				update.source === "supervisor" &&
+				update.event.type === "message_update" &&
+				messageText(update.event.message).includes("planning"),
+		),
+	);
+	assert.ok(updates.some((update) => update.type === "child_start" && update.agent === "recon"));
+	assert.ok(
+		updates.some(
+			(update) =>
+				update.source === "child" &&
+				update.agent === "recon" &&
+				messageText(update.event.message ?? {}).includes("child says hello"),
+		),
+	);
+});
+
+function messageText(message) {
+	if (!Array.isArray(message?.content)) return "";
+	return message.content
+		.filter((block) => block.type === "text")
+		.map((block) => block.text)
+		.join("");
+}

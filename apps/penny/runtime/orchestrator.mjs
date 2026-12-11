@@ -26,6 +26,7 @@ export async function createSupervisorSession({
 	timeoutMs,
 	maxBytes,
 	createSession = createToolSession,
+	onChildSession,
 }) {
 	if (!Array.isArray(scope) || !scope.length || scope.some((item) => typeof item !== "string" || !item.trim()))
 		throw new Error("scope must list the authorized targets");
@@ -119,6 +120,7 @@ export async function createSupervisorSession({
 					// Register from creation: a prompt that throws must still be disposed.
 					children.push(child);
 					liveTransfers.add(child);
+					onChildSession?.({ agent, index, session: child });
 					const stop = () => {
 						void child.abort?.();
 					};
