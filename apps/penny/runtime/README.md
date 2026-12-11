@@ -31,7 +31,7 @@
 
 `prompts/single.md` 是 CyberStrikeAI `DefaultSingleAgentSystemPrompt()` 的**逐字节**输出（11,296 字节，5,185 字），包含授权状态、优先级、效率技巧、任务范围与执行深度、评估方法、验证要求、利用思路、思考与推理要求、表达要求、工具失败处理、结束条件与停止约束、项目黑板与漏洞记录、技能库，以及 Shell 执行指引。取自上游提交 `791d9475`，未做删改。
 
-会话按 `base → 角色提示 → 授权范围 → 安全声明 → Skill 清单` 拼接。Supervisor 还没有提示文件：CyberStrike 的 `agents/orchestrator*` 要求 `task` 子代理，等 #5 一并接入；`profiles/supervisor.json` 目前只有角色提示。
+会话按 `base → 角色提示 → 授权范围 → 安全声明 → Skill 清单` 拼接。`prompts/supervisor.md` 仍然不存在：专家子会话只由角色提示构成。主管自己的提示单独放在 `prompts/orchestrator-supervisor.md`，由 [orchestrator.mjs](orchestrator.mjs) 读取，不会泄漏进专家子会话。
 
 `check.mjs` 把提示文件的路径与哈希写进清单，改动会被 `examples/inventory.json` 的比对发现。
 
@@ -68,6 +68,24 @@ export ZAP_PATH="$HOME/.local/share/zap/ZAP_2.17.1/zap.sh"
 
 `createToolSession()` 必须传入 `scope`（授权目标列表），它会写进系统提示。本切片只保证范围被声明，不会按目标拦截单次工具调用：工具参数里的目标是否落在范围内，留给预算与权限层（#6）实现。
 
+## Supervisor 编排
+
+[orchestrator.mjs](orchestrator.mjs) 按 CyberStrike 的 supervisor 方式把 `profiles/supervisor.json` 的角色当专家：
+
+- `createSupervisorSession({ scope, model, modelRuntime, maxTransfers?, runId?, root, cwd })` → `{ session, transfers, executions, children, processes, getDeliverable(), abort(), waitForProcessesExit(), dispose() }`；`runSupervisor({ scope, objective, ... })` 跑完一轮并返回 `{ deliverable, transfers, executionIds }`。
+- 主管会话持有**专家工具的并集**（deferred，经 `tool_search` 取用）以及 `skill`，因此可以在授权范围内自己补查；另外两个 `exposure: "model-only"` 的编排工具：`transfer_to_agent(agent_name, description)` 与 `exit(final_result)`。
+- 主管提示 = `prompts/orchestrator-supervisor.md` + `Available specialists:`（每个角色一行 `- <role>: <角色提示首行>`）+ 授权范围 + 安全声明 + Skill 清单。
+- 委派时用 `createToolSession({ mode: "supervisor", role: agent_name, scope })` 起一个全新子会话：只喂 `description`，**不带父对话历史**；子会话只有该角色的工具（deferred）+ `skill` + `tool_search`，**没有** `transfer_to_agent`/`exit`，因此不能再委派；`scope` 与主管相同，不可扩大。
+- 子会话最后一条助手文本作为工具结果回给主管；`transfers` 按顺序记录 `{ agent, task, reply, executionIds, session, cancelled }`。子会话从创建成功起登记进 `children`，即使 `prompt` 抛错也会在 `dispose()` 中释放。
+- 取消：`abort()` 先中止存活的子会话，再中止主管，两者都等待会话空闲；`waitForProcessesExit(timeoutMs)` 等待本次运行启动的工具进程退出。只有两者都确认后才应显示「已取消」，超时或清理报错应显示「停止失败」。工具进程通过 `processes` 跟踪，abort 时仍按进程组 `SIGKILL`。
+- 扩展接口：TUI 通过 `ModelRegistry.getRuntime()` 取得宿主正在使用的完整运行时。这确实扩大了扩展可调用的接口（凭据解析、provider 注册、流式请求），是为了复用同一实例、避免第二份凭据而接受的取舍；不读取私有字段，也不自建运行时。
+- `exit` 记录 `final_result` 并返回 `terminate: true`，本轮不再请求模型；未调用 `exit` 时交付物为 `undefined`。
+- 拒绝：未知专家返回 `unknown specialist: <name>`，空交接返回 `the handoff needs a description`，两者都不创建子会话。
+- 预算：可选 `maxTransfers` 限制接受的委派次数；超出返回 `transfer budget reached (<n>)` 且不建子会话；不传则不限制。
+- 执行回执：每个会话用自己的前缀，主管为 `<runId>/main`，第 n 次委派为 `<runId>/<agent>#<n>`；主管的回执进入 `executions`，子会话的进入 `transfers[i].executionIds`。`runSupervisor` 把它们按顺序汇总成 `executionIds`。`runId` 默认随机，传入固定值可用于关联日志。
+
+与 CyberStrike supervisor 的对应与差异：专家目录、`transfer_to_agent`、交接包与 transfer 前目标完整性校验、汇总后用 `exit` 交付、主代理可自行补查、执行 ID 汇总都照搬；CyberStrike 主管还能用宿主本地工具（read_file/写文件/Shell）并带 `task`/`write_todos`，Penny 主管只有目录工具；CyberStrike 给子代理单独的 `max_turns`，pi 核心没有 turn 上限，Penny 用 `maxTransfers` 约束扇出。
+
 ## 检查与测试
 
 ```sh
@@ -87,3 +105,6 @@ node --test apps/penny/runtime/test/*.test.mjs
 - Skill 的 `allowed-tools`、`disable-model-invocation` 等字段按 Pi 的规则处理，不参与本运行时的权限判断。
 - `prompts/single.md` 里同样要求 `upsert_project_fact`、`record_vulnerability` 等黑板工具，而本运行时没有它们；这是「原样复制」的直接代价，等 #8 补齐工具或改写提示词。
 - 幸存的 Skill 仍提到 `upsert_project_fact`、`record_vulnerability`（8 处）。这是 CyberStrike 的黑板与漏洞管理工具，本运行时没有：模型按 Skill 指示调用会得到 `unknown or disabled tool`。等接 Finding 与黑板（#8）时补齐，或届时改写 Skill 文本。按当前决定先保留原样。
+- `gateway.mjs` 默认回执是 `<name>:<n>`（同一 gateway 内唯一）；只有编排会给每个会话传 `executionPrefix`（`<runId>/main`、`<runId>/<agent>#<n>`）并汇总。直接用 `createToolSession` 建多个会话而不传前缀时，回执仍可能重名。
+- pi 核心没有 per-session turn 上限，所以子代理没有 `max_turns`；编排用 `maxTransfers` 约束扇出，单次委派内部仍由模型自行结束。
+- `prompts/orchestrator-supervisor.md` 不在 `check.mjs` 的清单里（清单只记录两种模式的 `prompts/<mode>.md`），删掉它会让 `createSupervisorSession()` 直接报错。

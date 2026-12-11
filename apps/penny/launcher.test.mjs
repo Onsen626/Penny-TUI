@@ -60,6 +60,7 @@ test("penny --help describes direct terminal startup and retained commands", () 
 	assert.ifError(result.error);
 	assert.equal(result.status, 0);
 	assert.match(result.stdout, /Open the Pi terminal directly/);
-	assert.doesNotMatch(result.stdout, /Single|Supervisor|penny-mode/);
+	assert.doesNotMatch(result.stdout, /Single|penny-mode/);
+	assert.match(result.stdout, /\/supervisor/);
 	assert.match(result.stdout, /\/penny-history/);
 });

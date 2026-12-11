@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 
 /** Run `command` with `argv`; returns `{ output, exitCode, timedOut, cancelled, missing, truncated }`. */
-export function runCommand({ command, argv, cwd, timeoutMs = 300_000, maxBytes = 200 * 1024, signal }) {
+export function runCommand({ command, argv, cwd, timeoutMs = 300_000, maxBytes = 200 * 1024, signal, processes }) {
 	return new Promise((done) => {
 		const chunks = [];
 		let size = 0;
@@ -16,6 +16,7 @@ export function runCommand({ command, argv, cwd, timeoutMs = 300_000, maxBytes =
 			stdio: ["ignore", "pipe", "pipe"],
 			detached: process.platform !== "win32",
 		});
+		processes?.track(child);
 		const timeout = setTimeout(() => {
 			timedOut = true;
 			stop(child);

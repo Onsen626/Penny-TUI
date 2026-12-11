@@ -51,6 +51,17 @@ async function inspectRun(store, runId, ui) {
 		return;
 	}
 	const { record } = saved;
+	if (saved.kind === "supervisor") {
+		const header = [
+			record.runId,
+			record.model,
+			`${record.status} / ${record.endReason}`,
+			`Task: ${record.objective}`,
+			`Scope: ${record.scope.join(", ")}`,
+		].join("\n");
+		await showText(ui, displayText(`${header}\n\n${saved.output.text}`));
+		return;
+	}
 	if (!record) {
 		ui.notify(`${saved.state}: ${displayText(saved.location)}`, "warning");
 		return;
