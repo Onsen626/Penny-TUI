@@ -16,16 +16,29 @@ export const skillToolDefinition = {
 };
 
 /** Bind a tool catalogue to a working directory; `call` returns a reply instead of throwing on failure. */
-export function createGateway({ tools, skills, root = import.meta.dirname, cwd, timeoutMs, maxBytes }) {
+export function createGateway({
+	tools,
+	skills,
+	root = import.meta.dirname,
+	cwd,
+	timeoutMs,
+	maxBytes,
+	executionPrefix,
+	onExecution,
+	processes,
+}) {
 	let sequence = 0;
 	return {
 		async call(name, args = {}, signal) {
 			if (name === skillToolDefinition.name) return loadSkill(skills, root, args.name);
 			const tool = tools.get(name);
 			if (!tool) return { content: `unknown or disabled tool: ${name}`, isError: true };
-			const executionId = `${name}:${++sequence}`;
+			// A prefix keeps receipts distinct when several sessions run in the same orchestration.
+			const executionId = `${executionPrefix ? `${executionPrefix}:` : ""}${name}:${++sequence}`;
 			if (name === "exec") {
-				return runExec(args, { cwd, timeoutMs, maxBytes, signal, executionId });
+				const reply = await runExec(args, { cwd, timeoutMs, maxBytes, signal, executionId, processes });
+				onExecution?.(executionId);
+				return reply;
 			}
 			let argv;
 			try {
@@ -41,23 +54,26 @@ export function createGateway({ tools, skills, root = import.meta.dirname, cwd, 
 				timeoutMs,
 				maxBytes,
 				signal,
+				processes,
 			});
-			return reply(tool.command, tool.allowedExitCodes, executionId, result, timeoutMs);
+			const reply = replyFor(tool.command, tool.allowedExitCodes, executionId, result, timeoutMs);
+			onExecution?.(executionId);
+			return reply;
 		},
 	};
 }
 
 // `exec` runs a shell command from its own parameters rather than the YAML argv rules.
-async function runExec(args, { cwd, timeoutMs, maxBytes, signal, executionId }) {
+async function runExec(args, { cwd, timeoutMs, maxBytes, signal, executionId, processes }) {
 	const command = typeof args.command === "string" ? args.command.trim() : "";
 	if (!command) return { content: "missing required argument: exec.command", isError: true };
 	const shell = typeof args.shell === "string" && args.shell.trim() ? args.shell : "sh";
 	const workdir = typeof args.workdir === "string" && args.workdir.trim() ? args.workdir : cwd;
-	const result = await runCommand({ command: shell, argv: ["-c", command], cwd: workdir, timeoutMs, maxBytes, signal });
-	return reply(shell, [], executionId, result, timeoutMs);
+	const result = await runCommand({ command: shell, argv: ["-c", command], cwd: workdir, timeoutMs, maxBytes, signal, processes });
+	return replyFor(shell, [], executionId, result, timeoutMs);
 }
 
-function reply(command, allowedExitCodes, executionId, result, timeoutMs) {
+function replyFor(command, allowedExitCodes, executionId, result, timeoutMs) {
 	const preview = result.truncated ? `\n[Output truncated at ${Buffer.byteLength(result.output)} bytes]` : "";
 	if (result.cancelled) return { content: "tool call was cancelled", isError: true, executionId };
 	if (result.missing) return { content: `command not found: ${command}`, isError: true, executionId };

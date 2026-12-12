@@ -1,0 +1,34 @@
+#!/usr/bin/expect -f
+# No-credential smoke for /supervisor: the command loads, asks for scope, and stops
+# before a model request when no model is selected.
+set timeout 25
+set home [lindex $argv 0]
+set launcher [lindex $argv 1]
+log_user 0
+spawn -noecho env -i HOME=$home PATH=$env(PATH) TERM=xterm-256color $launcher {*}[lrange $argv 2 end]
+expect {
+  -re "v0\\.1\\.0" {}
+  timeout { puts "FAIL: no title"; exit 1 }
+}
+send -- "/supervisor smoke test\r"
+expect {
+  -re "授权范围" {}
+  timeout { puts "FAIL: /supervisor did not ask for scope"; exit 2 }
+}
+send -- "192.0.2.1\r"
+expect {
+  -re "未选择模型" {}
+  timeout { puts "FAIL: missing-model guard did not run"; exit 3 }
+}
+send -- "\004"
+expect {
+  eof {}
+  timeout {
+    send -- "\003"
+    expect {
+      eof {}
+      timeout { puts "FAIL: did not quit"; exit 4 }
+    }
+  }
+}
+puts "OK"

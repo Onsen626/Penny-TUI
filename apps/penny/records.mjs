@@ -26,6 +26,18 @@ export function isBudget(value) {
 	return Number.isSafeInteger(value) && value >= 0;
 }
 
+export const SUPERVISOR_FORMAT = "penny-supervisor.v1";
+
+/** Write one supervisor report in its own file; never touch the offline record.json schema. */
+export function saveSupervisorRecord(store, record) {
+	const location = join(store, record.runId);
+	mkdirSync(location, { recursive: true, mode: 0o700 });
+	const temp = join(location, "supervisor.tmp");
+	writeFileSync(temp, JSON.stringify(record, null, 2), { mode: 0o600 });
+	renameSync(temp, join(location, "supervisor.json"));
+	return { runId: record.runId, location };
+}
+
 function identifiers(runId) {
 	const suffix = runId.slice(4);
 	return { runId, taskId: `task-${suffix}`, agentId: `agent-${suffix}`, toolCallId: `call-${suffix}` };
@@ -166,10 +178,49 @@ function validDocumentHandoffs(report, record) {
 			Number.isSafeInteger(item.line) && item.line > 0 && typeof item.quote === "string");
 }
 
+function validSupervisorRecord(record, runId) {
+	if (record?.format !== SUPERVISOR_FORMAT || record.runId !== runId) return false;
+	if (!["objective", "model", "report"].every((key) => typeof record[key] === "string" && record[key].length))
+		return false;
+	if (!Array.isArray(record.scope) || !record.scope.length) return false;
+	if (record.scope.some((item) => typeof item !== "string" || !item.trim())) return false;
+	if (!Number.isFinite(record.startedAt) || !Number.isFinite(record.endedAt)) return false;
+	if (record.endedAt < record.startedAt) return false;
+	if (!["completed", "cancelled", "failed"].includes(record.status)) return false;
+	if (!["delivered", "no_deliverable", "cancelled", "stop_failed", "error"].includes(record.endReason)) return false;
+	if (!Array.isArray(record.transfers)) return false;
+	if (record.transfers.some((item) => !item || typeof item.agent !== "string" || typeof item.task !== "string"))
+		return false;
+	if (
+		record.transfers.some((item) => {
+			if (item.objective !== undefined && typeof item.objective !== "string") return true;
+			for (const key of ["scope", "known_facts", "constraints"]) {
+				if (
+					item[key] !== undefined &&
+					(!Array.isArray(item[key]) || item[key].some((value) => typeof value !== "string"))
+				)
+					return true;
+			}
+			return item.expected_output !== undefined && typeof item.expected_output !== "string";
+		})
+	)
+		return false;
+	if (
+		record.transfers.some(
+			(item) =>
+				item.executionIds !== undefined &&
+				(!Array.isArray(item.executionIds) || item.executionIds.some((id) => typeof id !== "string")),
+		)
+	)
+		return false;
+	if (!Array.isArray(record.executions) || record.executions.some((item) => typeof item !== "string")) return false;
+	return true;
+}
+
 export function showRun(store, runId) {
 	const saved = readArchivedRun(store, runId);
 	// The history menu needs the recorded role label; finding exports only need the producer ID.
-	if (saved.state === "available" && saved.record.config.kind === "document-review" &&
+	if (saved.state === "available" && saved.kind !== "supervisor" && saved.record.config.kind === "document-review" &&
 		!saved.output.report.handoffs.every(({ assignment }) => typeof assignment.reviewer.role === "string")) {
 		return { state: "corrupt", location: join(store, runId, "output.txt"), record: saved.record };
 	}
@@ -181,6 +232,23 @@ export function readArchivedRun(store, runId) {
 	const directory = statSync(location, { throwIfNoEntry: false });
 	if (!directory) return { state: "not_generated", location };
 	if (!directory.isDirectory()) return { state: "corrupt", location };
+
+	// Supervisor runs use their own file and format; the offline record.json stays untouched.
+	const supervisorPath = join(location, "supervisor.json");
+	const supervisorFile = statSync(supervisorPath, { throwIfNoEntry: false });
+	if (supervisorFile?.isFile()) {
+		const bytes = readRegularFile(supervisorPath);
+		let record;
+		try {
+			record = JSON.parse(bytes.toString("utf8"));
+		} catch (error) {
+			if (error instanceof SyntaxError) return { state: "corrupt", location: supervisorPath };
+			throw error;
+		}
+		if (!isUtf8(bytes) || !validSupervisorRecord(record, runId))
+			return { state: "corrupt", location: supervisorPath };
+		return { state: "available", kind: "supervisor", record, output: { state: "available", text: record.report } };
+	}
 
 	const recordPath = join(location, "record.json");
 	let bytes;

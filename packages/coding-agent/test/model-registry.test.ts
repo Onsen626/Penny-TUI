@@ -7,7 +7,7 @@ import { getApiProvider, getModels, getSupportedThinkingLevels } from "@earendil
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AuthStorage } from "../src/core/auth-storage.ts";
 import type { ModelsJsonProvider } from "../src/core/model-config.ts";
-import { clearApiKeyCache, type ModelRegistry, type ProviderConfigInput } from "../src/core/model-registry.ts";
+import { clearApiKeyCache, ModelRegistry, type ProviderConfigInput } from "../src/core/model-registry.ts";
 import { createModelRegistry } from "./model-runtime-test-utils.ts";
 
 describe("ModelRegistry", () => {
@@ -89,6 +89,14 @@ describe("ModelRegistry", () => {
 
 	const emptyContext = normalizeContext({
 		messages: [],
+	});
+
+	describe("runtime access", () => {
+		test("getRuntime returns the canonical ModelRuntime instance", () => {
+			const runtime = {} as never;
+			const registry = new ModelRegistry(runtime);
+			expect(registry.getRuntime()).toBe(runtime);
+		});
 	});
 
 	describe("baseUrl override (no custom models)", () => {

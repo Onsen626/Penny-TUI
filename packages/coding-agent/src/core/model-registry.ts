@@ -52,6 +52,15 @@ export class ModelRegistry {
 		this.runtime = runtime;
 	}
 
+	/**
+	 * The canonical runtime behind this facade. Extensions that open their own sessions
+	 * (subagents, orchestration) must share it: a second runtime has its own credential
+	 * store, so OAuth refresh, `--api-key` overrides and runtime-registered providers diverge.
+	 */
+	getRuntime(): ModelRuntime {
+		return this.runtime;
+	}
+
 	/** Reload models.json asynchronously. Await before making synchronous registry reads. */
 	refresh(options?: ModelsRefreshOptions): Promise<ModelsRefreshResult> {
 		return this.runtime.refresh(options);

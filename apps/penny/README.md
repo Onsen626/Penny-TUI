@@ -1,6 +1,6 @@
 # Penny terminal launcher
 
-输入 `penny` 后直接打开 Pi 的输入界面，保留紫色 `Penny v0.1.0` 标题。启动器暂时关闭本地文档复核菜单和 `/penny-mode`，旧记录仍可查看。
+输入 `penny` 后直接打开 Penny 的输入界面，保留紫色 `Penny v0.1.0` 标题。启动器暂时关闭本地文档复核菜单和 `/penny-mode`，旧记录仍可查看。
 
 ## 安装和卸载
 
@@ -14,13 +14,17 @@ npm run build:offline
 node apps/penny/install.mjs
 ```
 
-安装程序检查 `PATH` 中的同名文件，并在已加入 `PATH` 的 `~/.local/bin` 创建指向本仓库的符号链接。请保留仓库和构建产物。已有的 `pi` 命令继续使用原来的安装位置。无需管理员权限。卸载时从同一仓库执行 `node apps/penny/install.mjs --uninstall`；归档保留在原处。
+安装程序检查 `PATH` 中的同名文件，并在已加入 `PATH` 的 `~/.local/bin` 创建指向本仓库的符号链接。请保留仓库和构建产物。无需管理员权限。卸载时从同一仓库执行 `node apps/penny/install.mjs --uninstall`；归档保留在原处。
 
 ## 使用
 
-- 输入 `penny` 启动。启动参数保持原有的离线模式设置。
-- 输入 `/penny-history` 选择记录，或输入 `/penny-history RUN_ID` 查看指定报告。
-- 输入 `/finding` 选择运行记录，或输入 `/finding RUN_ID` 直接打开该次运行的 Finding 列表。列表显示最新修订的严重程度、证据状态和标题。选中条目后可打开中文报告正文、当前修订的证据、历史修订；按 Esc 返回。没有登记时显示 `No saved Findings`。查看不会生成 Finding 或重新执行任务。
+- 输入 `penny` 启动。启动参数保持离线模式；宿主会话使用 Pi 默认工具，直接输入任务即可执行。`/supervisor` 保持不变，仍只使用运行时目录工具和独立专家会话。
+- 输入 `/penny-history` 选择记录，或输入 `/penny-history RUN_ID` 查看指定报告。报告分页器支持鼠标滚轮、↑/↓、PageUp/PageDown、`g`/`G` 跳到首尾，页脚显示滚动百分比。
+- 输入 `/finding` 选择运行记录，或输入 `/finding RUN_ID` 直接打开该次运行的 Finding 列表。列表显示最新修订的严重程度、证据状态和标题。选中条目后可打开中文报告正文、当前修订的证据、历史修订；按 Esc 返回。查看不会生成 Finding 或重新执行任务。Supervisor 运行没有已登记的发现时，选择「查看完整报告」即可阅读原文。
+- 输入 `/supervisor 任务描述` 启动一轮主管编排；只输入 `/supervisor` 时先打开多行编辑框。提交前会显示任务、当前模型、授权范围和委派预算，Esc 直接取消且不发请求。命令立即返回，宿主编辑器保持可用；编辑器上方的 widget 实时显示主管文本、工具调用、委派和专家回复，固定占半屏。运行中用 `/supervisor-cancel` 取消，用 `/supervisor-steer <文本>` 追加指令。取消时先进入「正在取消」，确认子会话空闲、本次启动的工具进程退出后才显示「已取消」；清理失败显示「停止失败」。任务和范围都按原文使用，范围只写入提示词。
+- `/supervisor` 需要先在 Penny 中用 `/model` 选定模型。报告保存在与 `/penny-history` 相同的 `--penny-store` 目录（默认 `~/.penny/runs`），退出并重新启动 Penny 后仍可通过 `/penny-history` 按运行编号读回；旧记录保持可读。
+
+成功完成的 Supervisor 最终交付物中，每个以 `- [Finding] ` 开头且带有正文的独立行都会登记为一条 `info / unconfirmed` 记录。例如：`- [Finding] 文档没有列出保留期限`。如需自动登记，可在任务描述中要求使用此格式。普通报告文字、任务描述、专家中间回复及取消或失败的交付物不会自动登记。浏览旧报告不会补登记录。
 
 Finding 正文沿用 CyberStrikeAI 的单条报告顺序，保留 Penny 的编号、证据程度、判断来源和接收时间。报告中缺少的内容显示「未记录」。证据菜单可按修订打开同一次运行保存的完整输出或引述原文，并显示来源实例、工具调用编号和归档位置。
 
@@ -121,17 +125,11 @@ instructions](examples/eval/README.md) to keep the submissions, raw replies and 
 The [offline integration check](offline-integration.md) uses a fresh export, submits it through the CLI to
 both local profiles, and verifies that neither receipt adds a formal trial.
 
-## Inspect history inside Pi
+## Inspect history inside Penny
 
-With the Pi 1.8 terminal installed, load the extension when opening Pi:
+Start `penny`, or run `penny --penny-store DIR` to browse a custom archive. The default is `~/.penny/runs`.
 
-```sh
-pi -e ./apps/penny/history.js
-```
-
-For a custom CLI `--store DIR`, pass `--penny-store DIR` to Pi. Both default to `~/.penny/runs`. From a development checkout with Pi's dependencies and model catalog installed, use `./pi-test.sh --no-env --offline -e ./apps/penny/history.js`.
-
-Enter `/penny-history` to choose a saved Run ID, its task and its recorded agent. Enter `/penny-history RUN_ID` to open that run directly, including after restarting Pi. The viewer shows the original status, end reason, tool call ID and saved output or its availability state. Use the arrow keys or Page Up / Page Down to read. Escape returns one level; leaving the browser restores the native editor. These keys follow Pi's selection bindings.
+Enter `/penny-history` to choose a saved Run ID, its task and its recorded agent. Enter `/penny-history RUN_ID` to open that run directly, including after restarting Penny. The viewer shows the original status, end reason, tool call ID and saved output or its availability state. Use the arrow keys or Page Up / Page Down to read. Escape returns one level; leaving the browser restores the native editor. These keys follow the configured selection keys.
 
 Viewing history reads the same local files as `show`. It never sends the displayed text to the editor, runs a tool, or creates or switches an agent session. Terminal control characters other than line feeds appear as visible Unicode escapes. The CLI still returns the original text.
 

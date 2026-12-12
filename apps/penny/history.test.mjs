@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { getKeybindings } from "@earendil-works/pi-tui";
-import history from "./history.js";
+import history, { showText } from "./history.js";
 import { showRun, startRun } from "./records.mjs";
 
 function fixture(t) {
@@ -71,6 +71,15 @@ test("browse two ordinary runs, page through complete output and return to the n
 				const start = Number(view.at(-1).match(/^Rows (\d+)/)[1]);
 				reached.push(...view.slice(Math.max(0, reached.length - start + 1), -1));
 			}
+			pager.handleInput("g");
+			const topView = pager.render(60);
+			assert.match(topView.at(-1), /^Rows 1-/);
+			assert.match(topView.at(-1), /· 0% ·/);
+			pager.handleInput("G");
+			const bottomView = pager.render(60);
+			const [, bottomEnd, bottomTotal] = bottomView.at(-1).match(/^Rows \d+-(\d+)\/(\d+)/);
+			assert.equal(bottomEnd, bottomTotal);
+			assert.match(bottomView.at(-1), /· 100% ·/);
 			pages.push(reached.join("\n"));
 			pager.handleInput("\x1b");
 			assert.ok(closed);
@@ -92,6 +101,24 @@ test("browse two ordinary runs, page through complete output and return to the n
 	assert.deepEqual(readdirSync(store).sort(), [ok.runId, failed.runId].sort());
 	assert.deepEqual(readFileSync(join(ok.location, "output.txt")), bytesBefore);
 	for (const [i, run] of [ok, failed].entries()) assert.deepEqual(showRun(store, run.runId).record, records[i]);
+});
+
+test("the history pager scrolls with the mouse wheel", async () => {
+	const text = Array.from({ length: 40 }, (_, i) => `line-${i.toString().padStart(2, "0")}`).join("\n");
+	let pager;
+	await showText(
+		{
+			custom(factory) {
+				pager = factory({ terminal: { rows: 10 }, requestRender() {} }, {}, getKeybindings(), () => {});
+			},
+		},
+		text,
+	);
+	assert.match(pager.render(40).at(-1), /^Rows 1-7\/40/);
+	assert.deepEqual(pager.handleMouse({ type: "wheel", wheelDelta: 5 }), { handled: true });
+	assert.match(pager.render(40).at(-1), /^Rows 6-12\/40/);
+	pager.handleMouse({ type: "wheel", wheelDelta: -3 });
+	assert.match(pager.render(40).at(-1), /^Rows 3-9\/40/);
 });
 
 test("direct IDs use the CLI evidence states and an empty store stays absent", async (t) => {

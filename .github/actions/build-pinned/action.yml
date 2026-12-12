@@ -1,0 +1,17 @@
+name: Build with the pinned model catalog
+description: Use the same immutable catalog and digest as the Nix build.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        revision=$(node -p 'require("./nix/model-catalog.json").revision')
+        [[ "$revision" =~ ^sha256-[0-9a-f]{64}$ ]]
+        catalog=$(mktemp)
+        trap 'rm -f "$catalog"' EXIT
+        curl --fail --silent --show-error --location --retry 3 \
+          "https://pi.dev/api/models/revisions/$revision?types=chat,image,classifier" -o "$catalog"
+        printf '%s  %s\n' "${revision#sha256-}" "$catalog" | shasum -a 256 -c -
+        node packages/ai/scripts/hydrate-model-catalog.ts "$catalog"
+        npm run build:offline

@@ -30,7 +30,7 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Build
-        run: npm run build
+        uses: ./.github/actions/build-pinned
 
       # Previews are published for main, release tags and PRs from branches of this repo only (see preview-packages.yml).
       - name: Pack preview packages
@@ -95,7 +95,7 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Build
-        run: npm run build
+        uses: ./.github/actions/build-pinned
 
       - name: Build the pi-env daemon
         if: matrix.name == 'other'

@@ -602,7 +602,10 @@ try {
 const piConfigName: string | undefined = pkg.piConfig?.name;
 export const PACKAGE_NAME: string = pkg.name || "@earendil-works/pi-coding-agent";
 export const APP_NAME: string = piConfigName || "pi";
-export const APP_TITLE: string = piConfigName ? APP_NAME : "π";
+// Presentation only: keep command names, environment variables and the existing settings directory stable.
+export const IS_PENNY = process.env.PENNY_STARTUP_HEADER === "1";
+export const DISPLAY_NAME = IS_PENNY ? "Penny" : APP_NAME;
+export const APP_TITLE: string = IS_PENNY ? DISPLAY_NAME : piConfigName ? APP_NAME : "π";
 export const CONFIG_DIR_NAME: string = pkg.piConfig?.configDir || ".pi";
 export const VERSION: string = pkg.version || "0.0.0";
 

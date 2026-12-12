@@ -20,8 +20,9 @@ export function formatFindingReport(runId, findingId, revision) {
 		`判断来源：${revision.assessmentSource}`,
 		`Finding ID：${findingId}`,
 		`Run ID：${runId}`,
-		`Task ID：${actor.taskId}`,
-		`Agent ID：${actor.agentId} (${actor.role})`,
+		...(revision.registrationMode === "report_review" ? ["登记人：本地复核者"]
+			: revision.registrationMode === "report_marker" ? ["登记来源：Supervisor 最终交付物"]
+			: [`Task ID：${actor.taskId}`, `Agent ID：${actor.agentId} (${actor.role})`]),
 		`修订：v${revision.revision} · 接收时间：${revision.receivedAt}`,
 		...(revision.registrationMode ? [`提交方式：${revision.registrationMode}`] : []),
 		...(revision.cve?.length ? [`CVE：${revision.cve.join(", ")}`] : []),

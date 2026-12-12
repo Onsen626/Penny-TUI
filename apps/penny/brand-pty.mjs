@@ -68,10 +68,14 @@ for (const [appearance, cols] of [
 		assert.ifError(child.error);
 		assert.equal(child.status, 0, child.stderr || `launcher did not show the startup heading or quit: ${child.status}`);
 		const term = new xterm.Terminal({ cols, rows: 50, allowProposedApi: true });
+		let title;
+		term.onTitleChange((next) => { title = next; });
 		await new Promise((done) => term.write(readFileSync(join(home, "screen")), done));
+		assert.match(title ?? "", /^Penny - /, "terminal tab uses the Penny brand");
 		const buffer = term.buffer.active;
 		const rows = Array.from({ length: term.rows }, (_, i) => buffer.getLine(buffer.viewportY + i));
 		const text = (line) => line.translateToString(true);
+		assert.doesNotMatch(rows.map(text).join("\n"), /\bpi\b|π/i, "startup must not show upstream branding");
 		const isBlockRow = (line) => {
 			for (let x = 0; x < cols; x++) {
 				const cell = line.getCell(x);
