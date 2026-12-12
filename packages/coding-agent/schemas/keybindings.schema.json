@@ -131,6 +131,14 @@
       "$ref": "#/$defs/KeybindingValue",
       "description": "Selection page down"
     },
+    "tui.select.top": {
+      "$ref": "#/$defs/KeybindingValue",
+      "description": "Selection to top"
+    },
+    "tui.select.bottom": {
+      "$ref": "#/$defs/KeybindingValue",
+      "description": "Selection to bottom"
+    },
     "tui.select.confirm": {
       "$ref": "#/$defs/KeybindingValue",
       "description": "Confirm selection"
