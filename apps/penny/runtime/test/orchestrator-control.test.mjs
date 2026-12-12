@@ -67,7 +67,7 @@ async function until(check, timeoutMs = 4000) {
 test("abort stops the specialist and its running tool process", async (t) => {
 	const { orchestration, faux } = await scaffold(t);
 	script(faux, {
-		parent: [fauxAssistantMessage(fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Run a slow tool" }), { stopReason: "toolUse" })],
+		parent: [fauxAssistantMessage(fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Run a slow tool", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }), { stopReason: "toolUse" })],
 		child: [
 			fauxAssistantMessage(fauxToolCall("tool_search", { query: "echoer" }), { stopReason: "toolUse" }),
 			fauxAssistantMessage(fauxToolCall("echoer", { script: "sleep 5" }), { stopReason: "toolUse" }),
@@ -97,7 +97,7 @@ test("a child whose prompt throws is recorded and disposed", async (t) => {
 	});
 	script(faux, {
 		parent: [
-			fauxAssistantMessage(fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Fail" }), { stopReason: "toolUse" }),
+			fauxAssistantMessage(fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Fail", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }), { stopReason: "toolUse" }),
 			fauxAssistantMessage("Gave up."),
 		],
 	});
@@ -117,7 +117,7 @@ test("a zero transfer budget refuses the first handoff without creating a child"
 	const { orchestration, faux } = await scaffold(t, { maxTransfers: 0 });
 	script(faux, {
 		parent: [
-			fauxAssistantMessage(fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Try" }), { stopReason: "toolUse" }),
+			fauxAssistantMessage(fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Try", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }), { stopReason: "toolUse" }),
 			fauxAssistantMessage("Done."),
 		],
 	});

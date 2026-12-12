@@ -6,7 +6,7 @@ import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { isRunId, showRun } from "./records.mjs";
 
 export function runStore(pi, ctx) {
-	return resolve(ctx.cwd, pi.getFlag("penny-store") ?? join(homedir(), ".penny", "runs"));
+	return resolve(ctx.cwd, pi.getFlag("penny-store") ?? process.env.PENNY_STORE_DIR ?? join(homedir(), ".penny", "runs"));
 }
 
 export default function history(pi) {
@@ -140,7 +140,9 @@ export async function showText(ui, text) {
 			let lines = [];
 			let top = 0;
 			let height = 1;
-			const hint = ["pageUp", "pageDown", "cancel"].map((action) => kb.getKeys(`tui.select.${action}`)[0]).join("/");
+			const hint = ["pageUp", "pageDown", "top", "bottom", "cancel"]
+				.map((action) => kb.getKeys(`tui.select.${action}`)[0])
+				.join("/");
 			return {
 				invalidate() {
 					lastWidth = undefined;
@@ -153,16 +155,28 @@ export async function showText(ui, text) {
 					height = Math.max(1, tui.terminal.rows - 3);
 					top = Math.max(0, Math.min(top, lines.length - height));
 					const end = Math.min(lines.length, top + height);
-					return [...lines.slice(top, end), truncateToWidth(`Rows ${top + 1}-${end}/${lines.length} · ${hint}`, width)];
+					const percent = lines.length <= height ? 100 : Math.round((top / (lines.length - height)) * 100);
+					return [
+						...lines.slice(top, end),
+						truncateToWidth(`Rows ${top + 1}-${end}/${lines.length} · ${percent}% · ${hint}`, width),
+					];
 				},
 				handleInput(data) {
 					if (kb.matches(data, "tui.select.cancel")) return done();
-					if (kb.matches(data, "tui.select.pageDown")) top += height;
+					if (kb.matches(data, "tui.select.top")) top = 0;
+					else if (kb.matches(data, "tui.select.bottom")) top = lines.length - 1;
+					else if (kb.matches(data, "tui.select.pageDown")) top += height;
 					else if (kb.matches(data, "tui.select.pageUp")) top -= height;
 					else if (kb.matches(data, "tui.select.down")) top++;
 					else if (kb.matches(data, "tui.select.up")) top--;
 					else return;
 					tui.requestRender();
+				},
+				handleMouse(event) {
+					if (event.type !== "wheel" || !event.wheelDelta) return;
+					top += event.wheelDelta;
+					tui.requestRender();
+					return { handled: true };
 				},
 			};
 		},

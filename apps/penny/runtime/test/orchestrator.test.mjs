@@ -38,10 +38,11 @@ async function scaffold(t) {
 	return { root, runtime };
 }
 
-async function open(t, { scope = ["192.0.2.1"], maxTransfers, runId } = {}) {
+async function open(t, { scope = ["192.0.2.1"], maxTransfers, runId, objective } = {}) {
 	const { root, runtime } = await scaffold(t);
 	const orchestration = await createSupervisorSession({
 		scope,
+		objective,
 		maxTransfers,
 		runId,
 		root,
@@ -104,11 +105,11 @@ test("each specialist's receipts are prefixed and collected per transfer", async
 	script(faux, {
 		parent: [
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Run echoer" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Run echoer", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "validation", description: "Run echoer too" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "validation", objective: "Run echoer too", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage("Summarized."),
@@ -145,7 +146,7 @@ test("a supervisor run aggregates the receipts of every session", async (t) => {
 			fauxAssistantMessage(fauxToolCall("tool_search", { query: "echoer" }), { stopReason: "toolUse" }),
 			fauxAssistantMessage(fauxToolCall("echoer", { script: "printf main" }), { stopReason: "toolUse" }),
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Run echoer" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Run echoer", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage(fauxToolCall("exit", { final_result: "done" }), { stopReason: "toolUse" }),
@@ -186,11 +187,11 @@ function script(faux, { parent = [], child = [] }) {
 }
 
 test("transferring runs the specialist in its own session and returns its reply", async (t) => {
-	const { session, transfers, faux } = await open(t);
+	const { session, transfers, faux } = await open(t, { objective: "Top-level objective" });
 	script(faux, {
 		parent: [
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Scan 192.0.2.1 ports" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Scan 192.0.2.1 ports", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage("Summarized."),
@@ -204,8 +205,26 @@ test("transferring runs the specialist in its own session and returns its reply"
 	assert.match(result.content[0].text, /Recon done: 22 open/);
 	assert.equal(transfers.length, 1);
 	assert.deepEqual(
-		{ agent: transfers[0].agent, task: transfers[0].task, reply: transfers[0].reply },
-		{ agent: "recon", task: "Scan 192.0.2.1 ports", reply: "Recon done: 22 open" },
+		{
+			agent: transfers[0].agent,
+			task: transfers[0].task,
+			objective: transfers[0].objective,
+			scope: transfers[0].scope,
+			known_facts: transfers[0].known_facts,
+			constraints: transfers[0].constraints,
+			expected_output: transfers[0].expected_output,
+			reply: transfers[0].reply,
+		},
+		{
+			agent: "recon",
+			task: "Scan 192.0.2.1 ports",
+			objective: "Scan 192.0.2.1 ports",
+			scope: ["192.0.2.1"],
+			known_facts: [],
+			constraints: [],
+			expected_output: "Evidence-backed reply",
+			reply: "Recon done: 22 open",
+		},
 	);
 	const child = transfers[0].session;
 	assert.deepEqual(child.getActiveToolNames().sort(), ["skill", "tool_search"]);
@@ -218,6 +237,7 @@ test("transferring runs the specialist in its own session and returns its reply"
 		false,
 	);
 	assert.match(child.systemPrompt, /^Recon role\./);
+	assert.match(child.systemPrompt, /Original user task:\nTop-level objective/);
 	assert.equal(child.systemPrompt.includes("Available specialists:"), false);
 	assert.equal(child.systemPrompt.includes("# Supervisor"), false);
 	assert.match(child.systemPrompt, /Authorized scope \(act only within it\): 192\.0\.2\.1/);
@@ -231,7 +251,7 @@ test("an unknown specialist is refused without starting a session", async (t) =>
 	script(faux, {
 		parent: [
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "ghost", description: "Scan 192.0.2.1 ports" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "ghost", objective: "Scan 192.0.2.1 ports", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage("Summarized."),
@@ -250,7 +270,7 @@ test("an empty handoff is refused", async (t) => {
 	script(faux, {
 		parent: [
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "   " }),
+				fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "   ", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage("Summarized."),
@@ -260,7 +280,83 @@ test("an empty handoff is refused", async (t) => {
 	const result = session.messages.findLast((message) => message.role === "toolResult");
 	assert.equal(result?.toolName, "transfer_to_agent");
 	assert.equal(result.isError, true);
-	assert.match(result.content[0].text, /handoff needs a description/);
+	assert.match(result.content[0].text, /handoff needs an objective/);
+	assert.equal(transfers.length, 0);
+});
+
+test("a handoff outside the supervisor scope is refused", async (t) => {
+	const { session, transfers, faux } = await open(t);
+	script(faux, {
+		parent: [
+			fauxAssistantMessage(
+				fauxToolCall("transfer_to_agent", {
+					agent_name: "recon",
+					objective: "Scan a target",
+					scope: ["192.0.2.99"],
+					known_facts: [],
+					constraints: [],
+					expected_output: "Evidence-backed reply",
+				}),
+				{ stopReason: "toolUse" },
+			),
+			fauxAssistantMessage("Summarized."),
+		],
+	});
+	await session.prompt("Route the port scan.");
+	const result = session.messages.findLast((message) => message.role === "toolResult");
+	assert.equal(result?.toolName, "transfer_to_agent");
+	assert.equal(result.isError, true);
+	assert.match(result.content[0].text, /handoff scope must list targets inside the supervisor scope/);
+	assert.equal(transfers.length, 0);
+});
+
+test("a handoff without expected_output is refused", async (t) => {
+	const { session, transfers, faux } = await open(t);
+	script(faux, {
+		parent: [
+			fauxAssistantMessage(
+				fauxToolCall("transfer_to_agent", {
+					agent_name: "recon",
+					objective: "Scan a target",
+					scope: ["192.0.2.1"],
+					known_facts: [],
+					constraints: [],
+					expected_output: "  ",
+				}),
+				{ stopReason: "toolUse" },
+			),
+			fauxAssistantMessage("Summarized."),
+		],
+	});
+	await session.prompt("Route the port scan.");
+	const result = session.messages.findLast((message) => message.role === "toolResult");
+	assert.equal(result?.toolName, "transfer_to_agent");
+	assert.equal(result.isError, true);
+	assert.match(result.content[0].text, /handoff needs an expected_output/);
+	assert.equal(transfers.length, 0);
+});
+
+test("a handoff without known_facts and constraints arrays is refused", async (t) => {
+	const { session, transfers, faux } = await open(t);
+	script(faux, {
+		parent: [
+			fauxAssistantMessage(
+				fauxToolCall("transfer_to_agent", {
+					agent_name: "recon",
+					objective: "Scan a target",
+					scope: ["192.0.2.1"],
+					expected_output: "Evidence-backed reply",
+				}),
+				{ stopReason: "toolUse" },
+			),
+			fauxAssistantMessage("Summarized."),
+		],
+	});
+	await session.prompt("Route the port scan.");
+	const result = session.messages.findLast((message) => message.role === "toolResult");
+	assert.equal(result?.toolName, "transfer_to_agent");
+	assert.equal(result.isError, true);
+	assert.match(result.content[0].text, /known_facts: missing/);
 	assert.equal(transfers.length, 0);
 });
 
@@ -306,14 +402,14 @@ test("a specialist cannot delegate", async (t) => {
 	script(faux, {
 		parent: [
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Scan 192.0.2.1 ports" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Scan 192.0.2.1 ports", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage("Summarized."),
 		],
 		child: [
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "validation", description: "Nested handoff" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "validation", objective: "Nested handoff", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage("Recon done: 22 open"),
@@ -333,11 +429,11 @@ test("sequential transfers record every specialist and keep their sessions apart
 	script(faux, {
 		parent: [
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Scan 192.0.2.1 ports" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Scan 192.0.2.1 ports", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "validation", description: "Verify 22/tcp banner" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "validation", objective: "Verify 22/tcp banner", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage("Summarized."),
@@ -367,11 +463,11 @@ test("transfers stop at the configured budget", async (t) => {
 	script(faux, {
 		parent: [
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "First handoff" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "First handoff", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "validation", description: "Second handoff" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "validation", objective: "Second handoff", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage("Summarized."),
@@ -402,7 +498,8 @@ test("the shipped supervisor prompt lists the real specialists", async (t) => {
 	t.after(() => orchestration.dispose());
 	const prompt = orchestration.session.systemPrompt;
 	assert.match(prompt, /Available specialists:/);
-	for (const role of ["recon", "validation", "reporting"]) assert.match(prompt, new RegExp(`- ${role}:`));
+	for (const role of ["recon", "vulnerability-triage", "reporting-remediation"])
+		assert.match(prompt, new RegExp(`- ${role}:`));
 	assert.match(prompt, /transfer_to_agent/);
 	assert.match(prompt, /exit/);
 	assert.match(prompt, /Authorized scope \(act only within it\): 192\.0\.2\.1/);
@@ -413,7 +510,7 @@ test("a supervisor run returns the deliverable and its transfers", async (t) => 
 	script(runtime.faux, {
 		parent: [
 			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Scan 192.0.2.1 ports" }),
+				fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Scan 192.0.2.1 ports", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage(fauxToolCall("exit", { final_result: "Only 22/tcp open." }), { stopReason: "toolUse" }),

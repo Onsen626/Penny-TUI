@@ -1,11 +1,13 @@
 // Penny TUI: /supervisor starts a background run; a widget streams while commands control it.
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { displayText } from "../history.js";
+import { copyToClipboard } from "@earendil-works/pi-coding-agent";
+import { displayText, showText } from "../history.js";
+import { registerMarkedReportLines } from "../findings.mjs";
 import { SUPERVISOR_FORMAT, saveSupervisorRecord } from "../records.mjs";
 import { resolveModelContext } from "./runtime-model.mjs";
 import { parseSupervisorArgs, splitScope } from "./supervisor-args.mjs";
-import { buildSupervisorReport } from "./supervisor-report.mjs";
+import { composeSupervisorReport } from "./supervisor-report.mjs";
 import { DEFAULT_MAX_TRANSFERS, startSupervisorRun } from "./supervisor-run.mjs";
 import { createFeed } from "./supervisor-view.mjs";
 
@@ -16,6 +18,7 @@ export default function supervisor(pi, deps = {}) {
 	const resolveModel = deps.resolveModel ?? resolveModelContext;
 	const start = deps.start ?? startSupervisorRun;
 	const save = deps.save ?? saveSupervisorRecord;
+	const copy = deps.copy ?? copyToClipboard;
 	let active = null;
 	const getActive = () => active;
 	const setActive = (value) => {
@@ -24,7 +27,7 @@ export default function supervisor(pi, deps = {}) {
 
 	pi.registerCommand("supervisor", {
 		description: "Start the Penny supervisor in the background: /supervisor <task>",
-		handler: (args, ctx) => startCommand(pi, ctx, args, { resolveModel, start, save, getActive, setActive }),
+		handler: (args, ctx) => startCommand(pi, ctx, args, { resolveModel, start, save, copy, getActive, setActive }),
 	});
 	pi.registerCommand("supervisor-cancel", {
 		description: "Cancel the running Penny supervisor",
@@ -85,10 +88,13 @@ async function startCommand(pi, ctx, args, deps) {
 	const entry = { run, feed: createFeed(), watch: null };
 	entry.watch = attachWidget(ui, run, entry.feed);
 	deps.setActive(entry);
-	ui.notify("supervisor 已启动；/supervisor-cancel 取消，/supervisor-steer <文本> 追加指令。", "info");
+	ui.notify(
+		"supervisor 已启动；/supervisor-cancel 取消，/supervisor-steer <文本> 追加指令。",
+		"info",
+	);
 
 	void run.result
-		.then((outcome) => finish(pi, ctx, entry, outcome, deps.save, deps.setActive))
+		.then((outcome) => finish(ctx, entry, outcome, deps))
 		.catch((error) => {
 			entry.watch.dispose();
 			deps.setActive(null);
@@ -126,25 +132,40 @@ function attachWidget(ui, run, feed) {
 	};
 }
 
-async function finish(pi, ctx, entry, outcome, save, setActive) {
+async function finish(ctx, entry, outcome, { save, copy, setActive }) {
 	entry.watch.dispose();
 	setActive(null);
-	const report = buildSupervisorReport(outcome);
+	const { report, markedLines } = composeSupervisorReport(outcome);
 	const store = resolve(ctx.cwd, process.env.PENNY_STORE_DIR ?? join(homedir(), ".penny", "runs"));
-	let saved = true;
 	try {
 		save(store, { format: SUPERVISOR_FORMAT, ...toRecord(outcome, report) });
 	} catch (error) {
-		saved = false;
 		ctx.ui.notify(displayText(`报告未保存：${error.message}`), "warning");
+		const title = `报告未保存 · ${outcome.runId}`;
+		for (;;) {
+			const choice = await ctx.ui.select(title, ["复制完整报告", "查看全文", "关闭"]);
+			if (choice === "查看全文") {
+				await showText(ctx.ui, displayText(report));
+			} else if (choice === "复制完整报告") {
+				try {
+					await copy(report);
+					ctx.ui.notify("已复制完整报告；磁盘记录未保存", "info");
+					return;
+				} catch (error) {
+					ctx.ui.notify(displayText(`复制失败：${error.message}`), "warning");
+				}
+			} else return;
+		}
+	}
+	if (markedLines.length) {
+		try {
+			registerMarkedReportLines(store, outcome.runId, markedLines);
+		} catch (error) {
+			ctx.ui.notify(displayText(`报告已保存，Finding 登记未完成：${error.message}`), "warning");
+		}
 	}
 	const label = STATUS_LABEL[outcome.status] ?? outcome.status;
-	ctx.ui.notify(
-		saved
-			? `supervisor ${label} · ${outcome.runId}；/penny-history 查看报告`
-			: `supervisor ${label} · ${outcome.runId}（报告未保存）`,
-		"info",
-	);
+	ctx.ui.notify(`supervisor ${label} · ${outcome.runId}；/penny-history 查看报告，/finding ${outcome.runId} 查看已登记的发现`, "info");
 }
 
 async function cancelCommand(ctx, getActive) {
@@ -182,7 +203,13 @@ function toRecord(outcome, report) {
 		transfers: outcome.transfers.map((transfer) => ({
 			agent: transfer.agent,
 			task: transfer.task,
+			objective: transfer.objective ?? transfer.task,
+			scope: transfer.scope ?? [],
+			known_facts: transfer.known_facts ?? [],
+			constraints: transfer.constraints ?? [],
+			expected_output: transfer.expected_output ?? "",
 			reply: transfer.reply,
+			executionIds: [...transfer.executionIds],
 			...(transfer.cancelled ? { cancelled: true } : {}),
 		})),
 		executions: outcome.executions,

@@ -10,6 +10,12 @@ import { createRuntimeSession, createToolSession, loadRuntimeSkills } from "./se
 
 const ORCHESTRATOR_PROMPT = "prompts/orchestrator-supervisor.md";
 
+function stringList(value) {
+	if (!Array.isArray(value)) return null;
+	const items = value.map((item) => (typeof item === "string" ? item.trim() : ""));
+	return items.some((item) => !item) ? null : items;
+}
+
 /**
  * Create the supervisor's server. It holds the specialists' catalogue (the union of their
  * tools), so it can do its own checks, plus two orchestration tools: `transfer_to_agent` and
@@ -17,6 +23,7 @@ const ORCHESTRATOR_PROMPT = "prompts/orchestrator-supervisor.md";
  */
 export async function createSupervisorSession({
 	scope,
+	objective,
 	model,
 	modelRuntime,
 	maxTransfers,
@@ -41,7 +48,12 @@ export async function createSupervisorSession({
 	}
 	if (!base.trim()) throw new Error(`${ORCHESTRATOR_PROMPT}: empty system prompt`);
 	const specialists = profile.roles.map((entry) => {
-		const summary = entry.prompt.split("\n").find((line) => line.trim())?.trim() ?? "";
+		const summary = entry.description ??
+			entry.prompt
+				.split("\n")
+				.map((line) => line.trim())
+				.find((line) => line && !line.startsWith("#")) ??
+			"";
 		return summary ? `- ${entry.role}: ${summary}` : `- ${entry.role}`;
 	});
 	const skills = loadRuntimeSkills(root, catalog);
@@ -80,17 +92,40 @@ export async function createSupervisorSession({
 					type: "object",
 					properties: {
 						agent_name: { type: "string", description: "Specialist name from the available specialists list" },
-						description: {
+						objective: { type: "string", description: "The one concrete task this specialist must finish" },
+						scope: {
+							type: "array",
+							items: { type: "string" },
+							description: "Targets for this handoff; each must be inside the supervisor scope",
+						},
+						known_facts: {
+							type: "array",
+							items: { type: "string" },
+							description: "Verified facts the specialist must not rediscover; may be empty",
+						},
+						constraints: {
+							type: "array",
+							items: { type: "string" },
+							description: "Prohibitions and boundaries for this handoff; may be empty",
+						},
+						expected_output: {
 							type: "string",
-							description: "Self-contained handoff: objective, known facts, constraints, expected output",
+							description: "Required deliverable shape and evidence for this handoff",
 						},
 					},
-					required: ["agent_name", "description"],
+					required: ["agent_name", "objective", "scope", "known_facts", "constraints", "expected_output"],
 				},
 				exposure: "model-only",
 				execute: async (_id, args, toolSignal) => {
 					const agent = typeof args?.agent_name === "string" ? args.agent_name.trim() : "";
-					const task = typeof args?.description === "string" ? args.description.trim() : "";
+					const handoffObjective = typeof args?.objective === "string" ? args.objective.trim() : "";
+					const handoffScope = Array.isArray(args?.scope)
+						? args.scope.map((item) => (typeof item === "string" ? item.trim() : "")).filter(Boolean)
+						: [];
+					const knownFacts = stringList(args?.known_facts);
+					const constraints = stringList(args?.constraints);
+					const expectedOutput =
+						typeof args?.expected_output === "string" ? args.expected_output.trim() : "";
 					const refuse = (text) => ({
 						content: [{ type: "text", text }],
 						details: { agent },
@@ -100,7 +135,18 @@ export async function createSupervisorSession({
 						return refuse(`transfer budget reached (${maxTransfers})`);
 					if (!profile.roles.some((entry) => entry.role === agent))
 						return refuse(`unknown specialist: ${agent}`);
-					if (!task) return refuse("the handoff needs a description");
+					if (!handoffObjective) return refuse("the handoff needs an objective");
+					if (!handoffScope.length || handoffScope.some((item) => !scope.includes(item)))
+						return refuse("the handoff scope must list targets inside the supervisor scope");
+					if (!knownFacts || !constraints) return refuse("the handoff needs known_facts and constraints arrays");
+					if (!expectedOutput) return refuse("the handoff needs an expected_output");
+					const task = [
+						`Objective: ${handoffObjective}`,
+						`Scope: ${handoffScope.join(", ")}`,
+						`Known facts:\n${knownFacts.length ? knownFacts.map((item) => `- ${item}`).join("\n") : "- (none)"}`,
+						`Constraints:\n${constraints.length ? constraints.map((item) => `- ${item}`).join("\n") : "- (none)"}`,
+						`Expected output: ${expectedOutput}`,
+					].join("\n\n");
 					const index = ++transfersUsed;
 					const executionIds = [];
 					const child = await createSession({
@@ -114,6 +160,7 @@ export async function createSupervisorSession({
 						timeoutMs,
 						maxBytes,
 						processes,
+						originalTask: objective,
 						executionPrefix: `${runId}/${agent}#${index}`,
 						onExecution: (executionId) => executionIds.push(executionId),
 					});
@@ -137,7 +184,12 @@ export async function createSupervisorSession({
 						const reply = child.getLastAssistantText() ?? "";
 						transfers.push({
 							agent,
-							task,
+							task: handoffObjective,
+							objective: handoffObjective,
+							scope: handoffScope,
+							known_facts: knownFacts,
+							constraints,
+							expected_output: expectedOutput,
 							reply,
 							executionIds,
 							session: child,
@@ -225,6 +277,7 @@ export async function runSupervisor({
 }) {
 	const orchestration = await createSupervisorSession({
 		scope,
+		objective,
 		model,
 		modelRuntime,
 		maxTransfers,
@@ -238,12 +291,19 @@ export async function runSupervisor({
 		await orchestration.session.prompt(objective, { expandPromptTemplates: false });
 		return {
 			deliverable: orchestration.getDeliverable(),
-			transfers: orchestration.transfers.map(({ agent, task, reply, executionIds }) => ({
-				agent,
-				task,
-				reply,
-				executionIds,
-			})),
+			transfers: orchestration.transfers.map(
+				({ agent, objective, scope, known_facts, constraints, expected_output, task, reply, executionIds }) => ({
+					agent,
+					task: objective ?? task,
+					objective,
+					scope,
+					known_facts,
+					constraints,
+					expected_output,
+					reply,
+					executionIds,
+				}),
+			),
 			executionIds: [
 				...orchestration.executions,
 				...orchestration.transfers.flatMap((transfer) => transfer.executionIds),

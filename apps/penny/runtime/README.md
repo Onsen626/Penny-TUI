@@ -23,7 +23,7 @@
 - 上游 90 份工具定义中保留 62 份：删除了二进制/逆向与云/容器/取证共 31 份（ghidra、radare2、angr、gdb、objdump、binwalk、foremost、exiftool、xxd、checksec、ropgadget、ropper、one-gadget、libc-database、steghide、zsteg、pwninit、pwntools、prowler、scout-suite、cloudmapper、trivy、checkov、terrascan、kube-bench、kube-hunter、falco、volatility3）；`hashcat`、`john`、`strings` 因 Skill 仍依赖而恢复；`curl`、`wget` 是本运行时新增的两份定义（上游没有），因为多份 Skill 直接使用这两个命令而此前只能经 `exec` 调用。
 - 保留的 64 份中，55 份可运行：8 份 `enabled: false`（`feroxbuster`、`fofa_search`、`gobuster`、`lightx`、`quake_search`、`shodan_search`、`virustotal_search`、`zoomeye_search`）不注册，1 份 `command: internal:...`（`query_execution_result`）依赖宿主的结果存储，本运行时未实现。
 - `fscan`、`clair`、`pacu`、`zap` 上游标为 `enabled: false`，按使用要求改为启用；其中 `pacu`、`zap`、`clair` 的参数定义按真实 CLI 重写（上游的 `--modules`、`-t/--scan-type`、`image/config` 与实际命令不符），这是与上游唯一的语义差异。
-- `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（3 个角色）都登记 52 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
+- `profiles/single.json`（1 个角色）与 `profiles/supervisor.json`（13 个角色，来自 CyberStrike 的 specialist 目录）都登记 52 项工具，排除 `exec`、`execute-python-script`、`install-python-package` 三项可执行任意代码的工具。它们仍在目录里：在角色的 `tools` 中加上名称即可启用。
 - 上游 23 份 Skill 中保留 16 份：删除了 `initial-access-phishing`、`wireless-hardware-attack`、`blockchain-contract-attack`、`binary-mobile-reversing`、`pentest-blackboard`、`cyberstrike-pi-demo`、`cloud-attack-methods`（云工具已全部移除，Skill 无可执行内容）。索引 `pentest-agent-os` 与 `pentest-verification`、`proxy-tool-bootstrap` 中指向已删 Skill 的引用已一并删除。
 - 16 份 Skill 对所有角色可见。目录整体作为 Skill 路径，Penny 在系统提示里列出名称与描述；`skill` 工具返回 `SKILL.md` 全文、目录和随包文件清单。
 
@@ -72,19 +72,19 @@ export ZAP_PATH="$HOME/.local/share/zap/ZAP_2.17.1/zap.sh"
 
 [orchestrator.mjs](orchestrator.mjs) 按 CyberStrike 的 supervisor 方式把 `profiles/supervisor.json` 的角色当专家：
 
-- `createSupervisorSession({ scope, model, modelRuntime, maxTransfers?, runId?, root, cwd })` → `{ session, transfers, executions, children, processes, getDeliverable(), abort(), waitForProcessesExit(), dispose() }`；`runSupervisor({ scope, objective, ... })` 跑完一轮并返回 `{ deliverable, transfers, executionIds }`。
-- 主管会话持有**专家工具的并集**（deferred，经 `tool_search` 取用）以及 `skill`，因此可以在授权范围内自己补查；另外两个 `exposure: "model-only"` 的编排工具：`transfer_to_agent(agent_name, description)` 与 `exit(final_result)`。
+- `createSupervisorSession({ scope, objective, model, modelRuntime, maxTransfers?, runId?, root, cwd })` → `{ session, transfers, executions, children, processes, getDeliverable(), abort(), waitForProcessesExit(), dispose() }`；`runSupervisor({ scope, objective, ... })` 跑完一轮并返回 `{ deliverable, transfers, executionIds }`。
+- 主管会话持有**专家工具的并集**（deferred，经 `tool_search` 取用）以及 `skill`，因此可以在授权范围内自己补查；另外两个 `exposure: "model-only"` 的编排工具：`transfer_to_agent(agent_name, objective, scope, known_facts, constraints, expected_output)` 与 `exit(final_result)`。
 - 主管提示 = `prompts/orchestrator-supervisor.md` + `Available specialists:`（每个角色一行 `- <role>: <角色提示首行>`）+ 授权范围 + 安全声明 + Skill 清单。
-- 委派时用 `createToolSession({ mode: "supervisor", role: agent_name, scope })` 起一个全新子会话：只喂 `description`，**不带父对话历史**；子会话只有该角色的工具（deferred）+ `skill` + `tool_search`，**没有** `transfer_to_agent`/`exit`，因此不能再委派；`scope` 与主管相同，不可扩大。
-- 子会话最后一条助手文本作为工具结果回给主管；`transfers` 按顺序记录 `{ agent, task, reply, executionIds, session, cancelled }`。子会话从创建成功起登记进 `children`，即使 `prompt` 抛错也会在 `dispose()` 中释放。
+- 委派时用 `createToolSession({ mode: "supervisor", role: agent_name, scope, originalTask })` 起一个全新子会话：只喂结构化交接包，**不带父对话历史**；子会话系统提示追加 `Original user task: <顶层任务>`，工具只有该角色的工具（deferred）+ `skill` + `tool_search`，**没有** `transfer_to_agent`/`exit`，因此不能再委派；`scope` 的每个条目必须来自主管授权范围，具体目标写在 `objective`，不可扩大。
+- 子会话最后一条助手文本作为工具结果回给主管；`transfers` 按顺序记录 `{ agent, objective, scope, known_facts, constraints, expected_output, task, reply, executionIds, session, cancelled }`。子会话从创建成功起登记进 `children`，即使 `prompt` 抛错也会在 `dispose()` 中释放。
 - 取消：`abort()` 先中止存活的子会话，再中止主管，两者都等待会话空闲；`waitForProcessesExit(timeoutMs)` 等待本次运行启动的工具进程退出。只有两者都确认后才应显示「已取消」，超时或清理报错应显示「停止失败」。工具进程通过 `processes` 跟踪，abort 时仍按进程组 `SIGKILL`。
 - 扩展接口：TUI 通过 `ModelRegistry.getRuntime()` 取得宿主正在使用的完整运行时。这确实扩大了扩展可调用的接口（凭据解析、provider 注册、流式请求），是为了复用同一实例、避免第二份凭据而接受的取舍；不读取私有字段，也不自建运行时。
 - `exit` 记录 `final_result` 并返回 `terminate: true`，本轮不再请求模型；未调用 `exit` 时交付物为 `undefined`。
-- 拒绝：未知专家返回 `unknown specialist: <name>`，空交接返回 `the handoff needs a description`，两者都不创建子会话。
+- 拒绝：未知专家返回 `unknown specialist: <name>`，空目标返回 `the handoff needs an objective`，目标越界返回 `the handoff scope must list targets inside the supervisor scope`，缺 `known_facts`/`constraints`/`expected_output` 也拒绝；所有拒绝都不创建子会话。
 - 预算：可选 `maxTransfers` 限制接受的委派次数；超出返回 `transfer budget reached (<n>)` 且不建子会话；不传则不限制。
 - 执行回执：每个会话用自己的前缀，主管为 `<runId>/main`，第 n 次委派为 `<runId>/<agent>#<n>`；主管的回执进入 `executions`，子会话的进入 `transfers[i].executionIds`。`runSupervisor` 把它们按顺序汇总成 `executionIds`。`runId` 默认随机，传入固定值可用于关联日志。
 
-与 CyberStrike supervisor 的对应与差异：专家目录、`transfer_to_agent`、交接包与 transfer 前目标完整性校验、汇总后用 `exit` 交付、主代理可自行补查、执行 ID 汇总都照搬；CyberStrike 主管还能用宿主本地工具（read_file/写文件/Shell）并带 `task`/`write_todos`，Penny 主管只有目录工具；CyberStrike 给子代理单独的 `max_turns`，宿主核心没有 turn 上限，Penny 用 `maxTransfers` 约束扇出。
+与 CyberStrike supervisor 的对应与差异：专家目录、`transfer_to_agent`、transfer 前目标完整性校验、汇总后用 `exit` 交付、主代理可自行补查、执行 ID 汇总都照搬；交接包由 CyberStrike 的自由文本 `description` 改为结构化字段；子代理系统提示追加 `Original user task` 与 CyberStrike 一致。CyberStrike 主管还能用宿主本地工具（read_file/写文件/Shell）并带 `task`/`write_todos`，Penny 主管只有目录工具；CyberStrike 给子代理单独的 `max_turns`，宿主核心没有 turn 上限，Penny 用 `maxTransfers` 约束扇出。
 
 ## 检查与测试
 

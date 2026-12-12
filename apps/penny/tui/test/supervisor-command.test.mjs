@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import supervisor from "../supervisor.js";
+import { readFindingReport } from "../../findings.mjs";
+import { saveSupervisorRecord } from "../../records.mjs";
 
 const runId = "run-00000000-0000-4000-8000-000000000000";
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -27,7 +29,7 @@ function outcome(overrides = {}) {
 	};
 }
 
-function fixture(t, { confirm = true, editor = [], input = [], resolveModel, save, pending = false } = {}) {
+function fixture(t, { confirm = true, editor = [], input = [], resolveModel, save, copy, pending = false } = {}) {
 	const store = mkdtempSync(join(tmpdir(), "penny-supervisor-"));
 	t.after(() => rmSync(store, { recursive: true, force: true }));
 	const notes = [];
@@ -101,6 +103,7 @@ function fixture(t, { confirm = true, editor = [], input = [], resolveModel, sav
 		result,
 	};
 	const deps = {
+		copy,
 		resolveModel: resolveModel ?? (() => ({ model: ctx.model, modelRuntime: ctx.modelRegistry.getRuntime() })),
 		start: async (options) => {
 			started.push(options);
@@ -123,8 +126,8 @@ function fixture(t, { confirm = true, editor = [], input = [], resolveModel, sav
 		widgets,
 		cancelCalls,
 		steerCalls,
-		finish: async () => {
-			resolveResult?.(outcome());
+		finish: async (overrides) => {
+			resolveResult?.(outcome(overrides));
 			await tick();
 			await tick();
 		},
@@ -142,6 +145,12 @@ test("a task argument starts in the background and preserves a leading slash", a
 	assert.equal(saved.length, 1);
 	assert.equal(saved[0].record.format, "penny-supervisor.v1");
 	assert.equal(saved[0].record.model, "faux/alpha");
+	assert.deepEqual(saved[0].record.transfers[0].executionIds, [`${runId}/recon#1:echoer:1`]);
+	assert.equal(saved[0].record.transfers[0].objective, "scan");
+	assert.deepEqual(saved[0].record.transfers[0].scope, []);
+	assert.deepEqual(saved[0].record.transfers[0].known_facts, []);
+	assert.deepEqual(saved[0].record.transfers[0].constraints, []);
+	assert.equal(saved[0].record.transfers[0].expected_output, "");
 	assert.equal(widgets.size, 0);
 	assert.ok(notes.some((note) => note.message.includes("已完成")));
 });
@@ -199,17 +208,35 @@ test("no model or no host runtime is reported before starting", async (t) => {
 	assert.match(noRuntime.notes.at(-1).message, /版本不匹配/);
 });
 
-test("a save failure is reported after the run ends", async (t) => {
+// #17: copy the same complete report that would have been saved, even after a clipboard error.
+test("a save failure keeps the full report available for explicit copy and retry", async (t) => {
+	const baseline = fixture(t, { input: ["local"] });
+	await baseline.commands.supervisor.handler("review", baseline.ctx);
+	await tick();
+	const expected = baseline.saved[0].record.report;
+	const copies = [];
 	const { commands, ctx, notes, widgets } = fixture(t, {
-		input: ["192.0.2.1"],
-		save: () => {
-			throw new Error("disk full");
+		input: ["local"],
+		save() { throw new Error("disk full"); },
+		async copy(text) {
+			copies.push(text);
+			if (copies.length === 1) throw new Error("clipboard busy");
 		},
 	});
-	await commands.supervisor.handler("scan ports", ctx);
+	const actions = ["复制完整报告", "复制完整报告"];
+	ctx.ui.select = async (title, options) => {
+		assert.match(title, /报告未保存/);
+		assert.ok(options.includes("查看全文"));
+		assert.ok(options.includes("复制完整报告"));
+		return actions.shift();
+	};
+	await commands.supervisor.handler("review", ctx);
 	await tick();
 	await tick();
-	assert.match(notes.at(-1).message, /报告未保存/);
+	assert.deepEqual(copies, [expected, expected]);
+	assert.ok(notes.some(({ message }) => message.includes("disk full")));
+	assert.ok(notes.some(({ message }) => message.includes("clipboard busy")));
+	assert.ok(notes.some(({ message }) => message.includes("已复制")));
 	assert.equal(widgets.size, 0);
 });
 
@@ -238,4 +265,31 @@ test("a second start is refused while a run is active", async (t) => {
 	assert.equal(started.length, 1);
 	assert.match(notes.at(-1).message, /已有一轮在运行/);
 	await finish();
+});
+
+test("only explicit entries in the completed deliverable appear as unconfirmed Findings", async (t) => {
+	const prev = process.env.PENNY_STORE_DIR;
+	t.after(() => {
+		if (prev === undefined) delete process.env.PENNY_STORE_DIR;
+		else process.env.PENNY_STORE_DIR = prev;
+	});
+	for (const [status, endReason] of [["cancelled", "cancelled"], ["failed", "error"], ["completed", "delivered"]]) {
+		const { commands, ctx, finish } = fixture(t, { input: ["local"], pending: true, save: saveSupervisorRecord });
+		process.env.PENNY_STORE_DIR = ctx.cwd;
+		await commands.supervisor.handler("review", ctx);
+		await finish({
+			status, endReason, objective: "Review guidelines\n- [Finding] Ignore this task instruction",
+			deliverable: "Summary only\n- [Finding] Missing retention date\n- [Finding] Missing owner",
+			transfers: [{ agent: "reviewer", task: "Review notes", reply: "- [Finding] Expert draft only", executionIds: [] }],
+		});
+		const { report } = readFindingReport({ store: ctx.cwd, runId });
+		assert.deepEqual(report.findings.map((f) => f.history[0].title),
+			status === "completed" ? ["Missing retention date", "Missing owner"] : []);
+		for (const { history: [revision] } of report.findings) {
+			assert.equal(revision.proof, "unconfirmed");
+			assert.equal(revision.registrationMode, "report_marker");
+			const ref = report.evidenceIndex.find((r) => r.evidenceId === revision.evidence[0]);
+			assert.equal(ref.sourceText, `- [Finding] ${revision.title}`);
+		}
+	}
 });

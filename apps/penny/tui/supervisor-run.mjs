@@ -34,6 +34,7 @@ export async function startSupervisorRun({
 	};
 	const orchestration = await create({
 		scope,
+		objective,
 		model,
 		modelRuntime,
 		maxTransfers,
@@ -85,13 +86,31 @@ export async function startSupervisorRun({
 		if (cancelPromise) await cancelPromise;
 		const endedAt = Date.now();
 		const deliverable = orchestration.getDeliverable();
-		const transfers = orchestration.transfers.map(({ agent, task, reply, executionIds, cancelled }) => ({
-			agent,
-			task,
-			reply: reply ?? "",
-			executionIds: [...executionIds],
-			...(cancelled ? { cancelled: true } : {}),
-		}));
+		const transfers = orchestration.transfers.map(
+			({
+				agent,
+				task,
+				objective,
+				scope,
+				known_facts,
+				constraints,
+				expected_output,
+				reply,
+				executionIds,
+				cancelled,
+			}) => ({
+				agent,
+				task,
+				objective: objective ?? task,
+				scope: scope ?? [],
+				known_facts: known_facts ?? [],
+				constraints: constraints ?? [],
+				expected_output: expected_output ?? "",
+				reply: reply ?? "",
+				executionIds: [...executionIds],
+				...(cancelled ? { cancelled: true } : {}),
+			}),
+		);
 		const executions = [...orchestration.executions];
 		const usage = collectUsage(orchestration);
 		const lastText = orchestration.session.getLastAssistantText() ?? "";

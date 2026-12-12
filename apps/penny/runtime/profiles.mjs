@@ -32,6 +32,11 @@ export async function loadProfile(mode, catalog, root = import.meta.dirname) {
 			throw new Error(`${path}: role ${role} must be an object`);
 		if (typeof assignment.prompt !== "string" || !assignment.prompt.trim())
 			throw new Error(`${path}: role ${role} needs a prompt`);
+		if (
+			assignment.description !== undefined &&
+			(typeof assignment.description !== "string" || !assignment.description.trim())
+		)
+			throw new Error(`${path}: role ${role} description must be a non-empty string`);
 		const listed = assignment.tools;
 		if (listed !== undefined) {
 			if (!Array.isArray(listed) || !listed.length || listed.some((tool) => typeof tool !== "string"))
@@ -43,7 +48,7 @@ export async function loadProfile(mode, catalog, root = import.meta.dirname) {
 				throw new Error(`${path}: role ${role} requires ${excluded ? `${excluded.reason} tool ${tool}` : `unknown tool ${tool}`}`);
 			}
 		}
-		return { role, prompt: assignment.prompt, tools: listed ? [...listed].sort() : all };
+		return { role, description: assignment.description?.trim(), prompt: assignment.prompt, tools: listed ? [...listed].sort() : all };
 	});
 	return { mode, path, version: profile.version, sha256: digest(bytes), roles };
 }

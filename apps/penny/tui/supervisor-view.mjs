@@ -74,10 +74,13 @@ export function createFeed({ maxLines = 200, previewChars = 160 } = {}) {
 				`任务: ${clip(run.objective, 120)}`,
 				"",
 			];
-			const height = Math.max(1, rows - header.length - 1);
+			const total = Math.max(header.length + 2, Math.floor(rows / 2));
+			const height = Math.max(1, total - header.length - 1);
 			const body = [...lines, ...live.values()].slice(-height);
 			if (!body.length) body.push("（等待主管输出…）");
-			return [...header, ...body, "Esc 取消 · 流式输出"].map((line) => truncateToWidth(line, width));
+			while (body.length < height) body.push("");
+			const hint = "Esc 取消";
+			return [...header, ...body, hint].map((line) => truncateToWidth(line, width));
 		},
 	};
 }

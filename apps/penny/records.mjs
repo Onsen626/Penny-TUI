@@ -191,6 +191,28 @@ function validSupervisorRecord(record, runId) {
 	if (!Array.isArray(record.transfers)) return false;
 	if (record.transfers.some((item) => !item || typeof item.agent !== "string" || typeof item.task !== "string"))
 		return false;
+	if (
+		record.transfers.some((item) => {
+			if (item.objective !== undefined && typeof item.objective !== "string") return true;
+			for (const key of ["scope", "known_facts", "constraints"]) {
+				if (
+					item[key] !== undefined &&
+					(!Array.isArray(item[key]) || item[key].some((value) => typeof value !== "string"))
+				)
+					return true;
+			}
+			return item.expected_output !== undefined && typeof item.expected_output !== "string";
+		})
+	)
+		return false;
+	if (
+		record.transfers.some(
+			(item) =>
+				item.executionIds !== undefined &&
+				(!Array.isArray(item.executionIds) || item.executionIds.some((id) => typeof id !== "string")),
+		)
+	)
+		return false;
 	if (!Array.isArray(record.executions) || record.executions.some((item) => typeof item !== "string")) return false;
 	return true;
 }

@@ -63,7 +63,7 @@ test("cancel waits for the specialist tool process before reporting cancellation
 	const { modelRuntime, faux, alpha } = await fauxRuntime(t);
 	const queues = {
 		parent: [
-			fauxAssistantMessage(fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Run slow tool" }), {
+			fauxAssistantMessage(fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Run slow tool", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }), {
 				stopReason: "toolUse",
 			}),
 		],
@@ -157,7 +157,7 @@ test("subscribers receive the supervisor and specialist streams", async (t) => {
 			fauxAssistantMessage(
 				[
 					fauxText("planning"),
-					fauxToolCall("transfer_to_agent", { agent_name: "recon", description: "Say hello" }),
+					fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Say hello", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				],
 				{ stopReason: "toolUse" },
 			),

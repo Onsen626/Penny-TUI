@@ -49,6 +49,13 @@ test("supervisor and specialist streams become overlay lines", () => {
 	assert.match(text, /← 专家回复: child reply/);
 });
 
+test("the widget always stays at half height", () => {
+	const feed = createFeed();
+	assert.equal(feed.render(run, 80, 24).length, 12);
+	assert.match(feed.render(run, 80, 24).at(-1), /Esc 取消/);
+	assert.doesNotMatch(feed.render(run, 80, 24).at(-1), /supervisor-expand/);
+});
+
 test("the overlay shows the cancelling state and stays within the width", () => {
 	const feed = createFeed();
 	feed.apply({
