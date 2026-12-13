@@ -20,7 +20,7 @@ async function model() {
 	return { modelRuntime, faux, model: faux.getModel() };
 }
 
-async function open(t, { role = "operator", mode = "single", scope = ["192.0.2.1"], profile } = {}) {
+async function open(t, { role = "operator", mode = "single", scope = ["192.0.2.1"], profile, maxTurns } = {}) {
 	const root = await fixture(t, {
 		tools: { echoer: shellTool() },
 		skills: skillFiles(),
@@ -37,6 +37,7 @@ async function open(t, { role = "operator", mode = "single", scope = ["192.0.2.1
 		scope,
 		root,
 		cwd: root,
+		maxTurns,
 		model: runtime.model,
 		modelRuntime: runtime.modelRuntime,
 	});
@@ -150,4 +151,15 @@ test("tool_search loads a deferred tool for the next model call", async (t) => {
 test("the skill tool stays directly declared", async (t) => {
 	const { session } = await open(t);
 	assert.deepEqual(session.getAllTools().filter((tool) => tool.name === "skill").map((tool) => tool.exposure), ["direct"]);
+});
+
+test("a session stops after its configured execution turns", async (t) => {
+	const { session, faux } = await open(t, { maxTurns: 1 });
+	faux.setResponses([
+		fauxAssistantMessage(fauxToolCall("tool_search", { query: "echoer" }), { stopReason: "toolUse" }),
+		fauxAssistantMessage("too late"),
+	]);
+	await session.prompt("Continue.").catch(() => {});
+	assert.equal(session.turnLimitReached, true);
+	assert.equal(session.turnsUsed, 2);
 });

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, InMemoryCredentialStore, InMemoryModelsStore } from "@earendil-works/pi-ai";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { fixture, shellTool } from "../../runtime/test/support.mjs";
+import { createSupervisorSession } from "../../runtime/orchestrator.mjs";
 import { startSupervisorRun } from "../supervisor-run.mjs";
 
 const runtimeRoot = fileURLToPath(new URL("../../runtime/", import.meta.url));
@@ -53,6 +54,41 @@ test("the run uses the model the user selected, not another one", async (t) => {
 	assert.deepEqual(calls, ["alpha", "beta"]);
 });
 
+test("a run has no delegation count limit and gives each agent 3000 turns", async () => {
+	const makeOrchestration = () => ({
+		session: {
+			prompt: async () => undefined,
+			getLastAssistantText: () => "",
+			dispose() {},
+		},
+		transfers: [],
+		executions: [],
+		processes: { size: 0 },
+		async abort() {},
+		async waitForProcessesExit() {
+			return true;
+		},
+		getDeliverable: () => undefined,
+		dispose() {},
+	});
+	const received = [];
+	const run = await startSupervisorRun({
+		objective: "route it",
+		scope: ["192.0.2.1"],
+		model: { provider: "faux", id: "alpha" },
+		modelRuntime: {},
+		create: async (options) => {
+			received.push(options);
+			return makeOrchestration();
+		},
+	});
+	assert.equal(run.maxTransfers, Infinity);
+	assert.equal(run.maxTurns, 3000);
+	assert.equal(received[0].maxTransfers, Infinity);
+	assert.equal(received[0].maxTurns, 3000);
+	await run.result;
+});
+
 test("cancel waits for the specialist tool process before reporting cancellation", async (t) => {
 	const root = await fixture(t, {
 		tools: { echoer: shellTool() },
@@ -94,6 +130,7 @@ test("cancel waits for the specialist tool process before reporting cancellation
 		if (Date.now() - started > 4000) throw new Error("the test process never started");
 		await new Promise((resolve) => setTimeout(resolve, 10));
 	}
+	assert.equal(run.transfersUsed, 1);
 	const status = await run.cancel();
 	const outcome = await run.result;
 	assert.equal(status, "cancelled");
@@ -103,6 +140,56 @@ test("cancel waits for the specialist tool process before reporting cancellation
 	assert.equal(outcome.transfers.length, 1);
 	assert.equal(outcome.transfers[0].cancelled, true);
 	assert.ok(Date.now() - started < 4000, "cancellation must not wait for the full sleep");
+});
+
+test("the TUI supervisor run cannot execute a specialist tool in the main session", async (t) => {
+	const root = await fixture(t, {
+		tools: { echoer: shellTool() },
+		profiles: { supervisor: JSON.stringify({ version: "1.0.0", roles }) },
+	});
+	await mkdir(join(root, "prompts"), { recursive: true });
+	await writeFile(join(root, "prompts/orchestrator-supervisor.md"), "# Supervisor\n\nDelegate.\n");
+	const { modelRuntime, faux, alpha } = await fauxRuntime(t);
+	const queues = {
+		parent: [
+			fauxAssistantMessage(fauxToolCall("echoer", { script: "printf direct" }), { stopReason: "toolUse" }),
+			fauxAssistantMessage(
+				fauxToolCall("transfer_to_agent", {
+					agent_name: "recon",
+					objective: "Run echoer",
+					expected_output: "Evidence-backed reply",
+				}),
+				{ stopReason: "toolUse" },
+			),
+			fauxAssistantMessage(fauxToolCall("exit", { final_result: "done" }), { stopReason: "toolUse" }),
+		],
+		child: [fauxAssistantMessage("child done")],
+	};
+	faux.setResponses(
+		Array.from({ length: 10 }, () => (context) => {
+			const side = JSON.stringify(context.messages).includes("Available specialists:") ? "parent" : "child";
+			const next = queues[side].shift();
+			assert.ok(next, `no scripted ${side} response left`);
+			return next;
+		}),
+	);
+
+	const run = await startSupervisorRun({
+		objective: "route it",
+		scope: ["192.0.2.1"],
+		model: alpha,
+		modelRuntime,
+		root,
+		cwd: root,
+	});
+	const outcome = await run.result;
+	assert.equal(outcome.status, "completed");
+	assert.equal(outcome.endReason, "delivered");
+	assert.equal(outcome.transfers.length, 1);
+	assert.equal(
+		outcome.executions.some((id) => id.includes("/main:echoer")),
+		false,
+	);
 });
 
 test("repeated cancel keeps one attempt and records stop_failed when processes do not exit", async () => {
@@ -250,4 +337,26 @@ test("steer forwards an instruction to a streaming supervisor", async () => {
 		options: { expandPromptTemplates: false, streamingBehavior: "steer" },
 	});
 	await run.result;
+});
+
+test("an in-memory session actually emits a successful automatic compaction above threshold", async (t) => {
+	const { modelRuntime, faux, alpha } = await fauxRuntime(t);
+	faux.setResponses(Array.from({ length: 6 }, () => fauxAssistantMessage("Offline summary.")));
+	const run = await startSupervisorRun({
+		modelRuntime, model: alpha, root: runtimeRoot, cwd: runtimeRoot,
+		scope: ["offline"], objective: "Review these sample notes. " + "note ".repeat(46000),
+		create: async (options) => {
+			const host = await createSupervisorSession(options);
+			await host.session.prompt("Earlier notes. " + "note ".repeat(46000));
+			return host;
+		},
+	});
+	const out = await run.result;
+	assert.equal(out.compaction[0].enabled, true);
+	assert.equal(out.compaction[0].succeeded, 1, JSON.stringify([alpha.contextWindow,out.usage,out.timeline,out.error]));
+	const compact = out.timeline.find(row => row.name === "自动压缩：threshold");
+	assert.ok(compact.tokensBefore > alpha.contextWindow - 16384);
+	assert.ok(compact.estimatedTokensAfter < compact.tokensBefore);
+	assert.ok(compact.summaryUsage.totalTokens > 0);
+	assert.ok(out.usage[0].totalTokens > 110000);
 });

@@ -1,10 +1,10 @@
 // Drive one supervisor run: prompt, cancel, confirm process exit, and hand back a pure outcome.
+import { createRunAudit } from "./run-audit.mjs";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createSupervisorSession } from "../runtime/orchestrator.mjs";
+import { DEFAULT_AGENT_MAX_TURNS } from "../runtime/session.mjs";
 
-export const DEFAULT_MAX_TRANSFERS = 4;
-export const MAX_TRANSFERS_LIMIT = 12;
 export const CANCEL_TIMEOUT_MS = 10_000;
 
 export function newRunId() {
@@ -16,14 +16,17 @@ export async function startSupervisorRun({
 	scope,
 	model,
 	modelRuntime,
-	maxTransfers = DEFAULT_MAX_TRANSFERS,
+	maxTransfers = Number.POSITIVE_INFINITY,
+	maxTurns = DEFAULT_AGENT_MAX_TURNS,
 	runId = newRunId(),
 	root = fileURLToPath(new URL("../runtime/", import.meta.url)),
 	cwd = process.cwd(),
 	cancelTimeoutMs = CANCEL_TIMEOUT_MS,
 	create = createSupervisorSession,
+	now = Date.now,
 }) {
-	const startedAt = Date.now();
+	const startedAt = now();
+	const audit = createRunAudit(now);
 	const listeners = new Set();
 	const buffered = [];
 	const attached = [];
@@ -32,22 +35,30 @@ export async function startSupervisorRun({
 		if (buffered.length > 500) buffered.shift();
 		for (const listener of listeners) listener(update);
 	};
+	function listen(session, label, source) {
+		if (!session.subscribe) return;
+		const observe = audit.observe(label, session.autoCompactionEnabled);
+		attached.push(session.subscribe((event) => {
+			observe(event);
+			emit({ ...source, event });
+		}));
+	}
 	const orchestration = await create({
 		scope,
 		objective,
 		model,
 		modelRuntime,
 		maxTransfers,
+		maxTurns,
 		runId,
 		root,
 		cwd,
 		onChildSession: ({ agent, index, session }) => {
 			emit({ type: "child_start", agent, index });
-			if (session.subscribe) attached.push(session.subscribe((event) => emit({ source: "child", agent, index, event })));
+			listen(session, `${agent}#${index}`, { source: "child", agent, index });
 		},
 	});
-	if (orchestration.session.subscribe)
-		attached.push(orchestration.session.subscribe((event) => emit({ source: "supervisor", event })));
+	listen(orchestration.session, "supervisor", { source: "supervisor" });
 	let status = "running";
 	let cancelPromise;
 	let cancelError;
@@ -84,7 +95,7 @@ export async function startSupervisorRun({
 	const result = (async () => {
 		const error = await prompt;
 		if (cancelPromise) await cancelPromise;
-		const endedAt = Date.now();
+		const endedAt = now();
 		const deliverable = orchestration.getDeliverable();
 		const transfers = orchestration.transfers.map(
 			({
@@ -112,7 +123,7 @@ export async function startSupervisorRun({
 			}),
 		);
 		const executions = [...orchestration.executions];
-		const usage = collectUsage(orchestration);
+		const usage = audit.usage();
 		const lastText = orchestration.session.getLastAssistantText() ?? "";
 		for (const off of attached) off();
 		attached.length = 0;
@@ -126,8 +137,11 @@ export async function startSupervisorRun({
 			scope,
 			model: `${model.provider}/${model.id}`,
 			maxTransfers,
+			maxTurns,
 			startedAt,
 			endedAt,
+			timeline: audit.timeline,
+			compaction: audit.compaction,
 			// A failed cleanup is recorded as a failure; `run.status` keeps "stop_failed" for the UI.
 			status: cancelled ? (status === "cancelled" ? "cancelled" : "failed") : failed ? "failed" : "completed",
 			endReason: cancelled
@@ -153,12 +167,16 @@ export async function startSupervisorRun({
 		objective,
 		scope,
 		maxTransfers,
+		maxTurns,
 		startedAt,
 		get status() {
 			return status;
 		},
 		get transfers() {
 			return orchestration.transfers;
+		},
+		get transfersUsed() {
+			return orchestration.transfersUsed ?? orchestration.transfers.length;
 		},
 		get liveProcesses() {
 			return orchestration.processes.size;
@@ -172,26 +190,4 @@ export async function startSupervisorRun({
 		steer,
 		result,
 	};
-}
-
-function collectUsage({ session, transfers }) {
-	const totals = new Map();
-	for (const item of [session, ...transfers.map((transfer) => transfer.session)]) {
-		for (const message of item?.messages ?? []) {
-			if (message.role !== "assistant" || !message.usage) continue;
-			const key = `${message.provider}/${message.model}`;
-			const entry = totals.get(key) ?? {
-				provider: message.provider,
-				model: message.model,
-				input: 0,
-				output: 0,
-				totalTokens: 0,
-			};
-			entry.input += message.usage.input ?? 0;
-			entry.output += message.usage.output ?? 0;
-			entry.totalTokens += message.usage.totalTokens ?? 0;
-			totals.set(key, entry);
-		}
-	}
-	return totals.size ? [...totals.values()] : undefined;
 }

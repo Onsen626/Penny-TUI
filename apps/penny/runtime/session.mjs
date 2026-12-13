@@ -15,9 +15,38 @@ import { loadProfile } from "./profiles.mjs";
 import { loadPrompt } from "./prompt.mjs";
 import { inputSchema } from "./schema.mjs";
 
+export const DEFAULT_AGENT_MAX_TURNS = 3000;
+export const MAX_AGENT_MAX_TURNS = 3000;
+
+export function resolveAgentMaxTurns(value = DEFAULT_AGENT_MAX_TURNS) {
+	if (!Number.isFinite(value)) return DEFAULT_AGENT_MAX_TURNS;
+	return Math.min(Math.max(1, Math.trunc(value)), MAX_AGENT_MAX_TURNS);
+}
+
 function assertScope(scope) {
 	if (!Array.isArray(scope) || !scope.length || scope.some((item) => typeof item !== "string" || !item.trim()))
 		throw new Error("scope must list the authorized targets");
+}
+
+function attachTurnLimit(session, maxTurns) {
+	const state = { used: 0, reached: false };
+	const off = session.subscribe((event) => {
+		if (event.type !== "turn_start") return;
+		state.used += 1;
+		if (state.used <= maxTurns || state.reached) return;
+		state.reached = true;
+		void Promise.resolve(session.abort()).catch(() => {});
+	});
+	Object.defineProperties(session, {
+		maxTurns: { value: maxTurns, enumerable: false },
+		turnsUsed: { get: () => state.used, enumerable: false },
+		turnLimitReached: { get: () => state.reached, enumerable: false },
+	});
+	const dispose = session.dispose.bind(session);
+	session.dispose = () => {
+		off();
+		dispose();
+	};
 }
 
 /** Load the Skill packages once per runtime root and require the catalogue to be complete. */
@@ -49,6 +78,7 @@ export async function createRuntimeSession({
 	cwd = process.cwd(),
 	timeoutMs,
 	maxBytes,
+	maxTurns = DEFAULT_AGENT_MAX_TURNS,
 	executionPrefix,
 	onExecution,
 	processes,
@@ -114,6 +144,7 @@ export async function createRuntimeSession({
 	session.agent.toolExecution = "sequential";
 	// Loads the tool search extension and emits session_start.
 	await session.bindExtensions({});
+	attachTurnLimit(session, resolveAgentMaxTurns(maxTurns));
 	return session;
 }
 
@@ -132,6 +163,7 @@ export async function createToolSession({
 	cwd = process.cwd(),
 	timeoutMs,
 	maxBytes,
+	maxTurns = DEFAULT_AGENT_MAX_TURNS,
 	executionPrefix,
 	onExecution,
 	processes,
@@ -167,6 +199,7 @@ export async function createToolSession({
 		cwd,
 		timeoutMs,
 		maxBytes,
+		maxTurns,
 		executionPrefix,
 		onExecution,
 		processes,

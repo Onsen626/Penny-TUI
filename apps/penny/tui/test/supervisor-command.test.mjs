@@ -152,7 +152,9 @@ test("a task argument starts in the background and preserves a leading slash", a
 	assert.deepEqual(saved[0].record.transfers[0].constraints, []);
 	assert.equal(saved[0].record.transfers[0].expected_output, "");
 	assert.equal(widgets.size, 0);
-	assert.ok(notes.some((note) => note.message.includes("已完成")));
+	assert.equal(saved[0].record.taskResult, "unknown");
+	assert.match(saved[0].record.report, /任务结果: 未确认/);
+	assert.match(notes.at(-1).message, /执行已结束.*任务结果：未确认.*报告已保存/);
 });
 
 test("a bare command opens the multiline editor", async (t) => {
@@ -183,7 +185,8 @@ test("the confirmation shows the task, selected model and configuration", async 
 	assert.match(confirms[0], /任务: scan ports/);
 	assert.match(confirms[0], /模型: faux\/alpha/);
 	assert.match(confirms[0], /授权范围: 192\.0\.2\.1/);
-	assert.match(confirms[0], /委派预算: 4/);
+	assert.match(confirms[0], /执行轮次: 3000 \/ Agent/);
+	assert.doesNotMatch(confirms[0], /委派预算/);
 });
 
 test("no model or no host runtime is reported before starting", async (t) => {
@@ -292,4 +295,16 @@ test("only explicit entries in the completed deliverable appear as unconfirmed F
 			assert.equal(ref.sourceText, `- [Finding] ${revision.title}`);
 		}
 	}
+});
+
+
+test("a reported unmet goal stays separate from successful report delivery", async (t) => {
+	const { commands, ctx, saved, notes, finish } = fixture(t, { input: ["local"], pending: true });
+	await commands.supervisor.handler("review notes", ctx);
+	await finish({ deliverable: "任务结果：未达成\n材料不全", timeline: [{ session: "supervisor", startedAt: 123, durationMs: 15, state: "finished", name: "read" }] });
+	assert.equal(saved[0].record.status, "completed");
+	assert.equal(saved[0].record.endReason, "delivered");
+	assert.equal(saved[0].record.taskResult, "unmet");
+	assert.equal(saved[0].record.timeline[0].durationMs, 15);
+	assert.match(notes.at(-1).message, /未达成（报告自述）/);
 });

@@ -7,7 +7,7 @@ const run = {
 	runId: "run-1",
 	status: "running",
 	transfers: [],
-	maxTransfers: 4,
+	maxTurns: 3000,
 	objective: "scan the gateway",
 };
 
@@ -54,6 +54,14 @@ test("the widget always stays at half height", () => {
 	assert.equal(feed.render(run, 80, 24).length, 12);
 	assert.match(feed.render(run, 80, 24).at(-1), /Esc 取消/);
 	assert.doesNotMatch(feed.render(run, 80, 24).at(-1), /supervisor-expand/);
+});
+
+test("the header counts a delegation as soon as it starts", () => {
+	const feed = createFeed();
+	const running = { ...run, transfers: [], transfersUsed: 2 };
+	assert.match(feed.render(running, 80, 24)[1], /委派 2 · 进行中 2 · 每 Agent 3000 轮/);
+	const done = { ...run, transfers: [{}, {}], transfersUsed: 2 };
+	assert.match(feed.render(done, 80, 24)[1], /委派 2 · 每 Agent 3000 轮$/);
 });
 
 test("the overlay shows the cancelling state and stays within the width", () => {

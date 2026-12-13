@@ -9,14 +9,21 @@ import { fixture, shellTool } from "./support.mjs";
 const root = join(import.meta.dirname, "..");
 const catalog = await loadCatalog(root);
 
-test("Single and Supervisor expose the same real tool set", async () => {
+test("Single exposes every real tool while Supervisor roles use capability subsets", async () => {
 	const single = await loadProfile("single", catalog);
 	const supervisor = await loadProfile("supervisor", catalog);
 	assert.equal(single.roles.length, 1);
 	assert.equal(supervisor.roles.length, 13);
 	assert.equal(single.roles[0].tools.length, 52);
 	assert.equal(single.roles[0].tools.includes("exec"), false);
-	for (const role of supervisor.roles) assert.deepEqual(role.tools, single.roles[0].tools);
+	const union = [...new Set(supervisor.roles.flatMap((role) => role.tools))].sort();
+	assert.deepEqual(union, single.roles[0].tools);
+	assert.equal(new Set(supervisor.roles.map((role) => role.tools.join(","))).size, 13);
+	const byRole = Object.fromEntries(supervisor.roles.map((role) => [role.role, role.tools]));
+	assert.equal(byRole.recon.includes("metasploit"), false);
+	assert.equal(byRole.recon.includes("nmap"), true);
+	assert.equal(byRole["reporting-remediation"].includes("nmap"), false);
+	assert.equal(byRole.penetration.includes("metasploit"), true);
 	for (const profile of [single, supervisor]) {
 		assert.equal(profile.version, "1.0.0");
 		assert.equal(profile.sha256.length, 64);

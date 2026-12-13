@@ -8,11 +8,12 @@ import { SUPERVISOR_FORMAT, saveSupervisorRecord } from "../records.mjs";
 import { resolveModelContext } from "./runtime-model.mjs";
 import { parseSupervisorArgs, splitScope } from "./supervisor-args.mjs";
 import { composeSupervisorReport } from "./supervisor-report.mjs";
-import { DEFAULT_MAX_TRANSFERS, startSupervisorRun } from "./supervisor-run.mjs";
+import { startSupervisorRun } from "./supervisor-run.mjs";
+import { DEFAULT_AGENT_MAX_TURNS } from "../runtime/session.mjs";
 import { createFeed } from "./supervisor-view.mjs";
 
 const WIDGET_KEY = "penny-supervisor";
-const STATUS_LABEL = { completed: "已完成", cancelled: "已取消", failed: "失败" };
+const STATUS_LABEL = { completed: "执行已结束", cancelled: "已取消", failed: "失败" };
 
 export default function supervisor(pi, deps = {}) {
 	const resolveModel = deps.resolveModel ?? resolveModelContext;
@@ -65,7 +66,8 @@ async function startCommand(pi, ctx, args, deps) {
 		`任务: ${objective}`,
 		`模型: ${resolved.model.provider}/${resolved.model.id}`,
 		`授权范围: ${scope.join(", ")}`,
-		`委派预算: ${DEFAULT_MAX_TRANSFERS}`,
+		`执行轮次: ${DEFAULT_AGENT_MAX_TURNS} / Agent`,
+		"委派次数: 不限制",
 		"范围只写入提示词，运行时不拦截越界参数；工具调用不会请求批准。",
 	].join("\n");
 	if (!(await ui.confirm("Penny supervisor 确认", summary)))
@@ -78,7 +80,6 @@ async function startCommand(pi, ctx, args, deps) {
 			scope,
 			model: resolved.model,
 			modelRuntime: resolved.modelRuntime,
-			maxTransfers: DEFAULT_MAX_TRANSFERS,
 			cwd: ctx.cwd,
 		});
 	} catch (error) {
@@ -135,10 +136,10 @@ function attachWidget(ui, run, feed) {
 async function finish(ctx, entry, outcome, { save, copy, setActive }) {
 	entry.watch.dispose();
 	setActive(null);
-	const { report, markedLines } = composeSupervisorReport(outcome);
+	const { report, markedLines, taskResult, resultLabel } = composeSupervisorReport(outcome);
 	const store = resolve(ctx.cwd, process.env.PENNY_STORE_DIR ?? join(homedir(), ".penny", "runs"));
 	try {
-		save(store, { format: SUPERVISOR_FORMAT, ...toRecord(outcome, report) });
+		save(store, { format: SUPERVISOR_FORMAT, taskResult, ...toRecord(outcome, report) });
 	} catch (error) {
 		ctx.ui.notify(displayText(`报告未保存：${error.message}`), "warning");
 		const title = `报告未保存 · ${outcome.runId}`;
@@ -165,7 +166,7 @@ async function finish(ctx, entry, outcome, { save, copy, setActive }) {
 		}
 	}
 	const label = STATUS_LABEL[outcome.status] ?? outcome.status;
-	ctx.ui.notify(`supervisor ${label} · ${outcome.runId}；/penny-history 查看报告，/finding ${outcome.runId} 查看已登记的发现`, "info");
+	ctx.ui.notify(`supervisor ${label} · 任务结果：${resultLabel} · 报告已保存 · ${outcome.runId}；/penny-history 查看报告，/finding ${outcome.runId} 查看已登记的发现`, "info");
 }
 
 async function cancelCommand(ctx, getActive) {
@@ -197,6 +198,8 @@ function toRecord(outcome, report) {
 		scope: outcome.scope,
 		startedAt: outcome.startedAt,
 		endedAt: outcome.endedAt,
+		timeline: outcome.timeline,
+		compaction: outcome.compaction,
 		status: outcome.status,
 		endReason: outcome.endReason,
 		report,

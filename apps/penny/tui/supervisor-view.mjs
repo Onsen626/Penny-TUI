@@ -68,9 +68,12 @@ export function createFeed({ maxLines = 200, previewChars = 160 } = {}) {
 			}
 		},
 		render(run, width, rows = 24) {
+			const used = run.transfersUsed ?? run.transfers.length;
+			const active = Math.max(0, used - run.transfers.length);
+			const turnLimit = run.maxTurns ? ` · 每 Agent ${run.maxTurns} 轮` : "";
 			const header = [
 				`Penny supervisor · ${run.runId}`,
-				`状态: ${STATUS[run.status] ?? run.status} · 委派 ${run.transfers.length}/${run.maxTransfers}`,
+				`状态: ${STATUS[run.status] ?? run.status} · 委派 ${used}${active ? ` · 进行中 ${active}` : ""}${turnLimit}`,
 				`任务: ${clip(run.objective, 120)}`,
 				"",
 			];
