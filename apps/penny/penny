@@ -26,4 +26,4 @@ if [ ! -f "$cli" ]; then
 	exit 1
 fi
 PENNY_STARTUP_HEADER=1 exec node "$cli" --offline --no-approve --no-session --no-mcp --no-extensions --no-skills \
-	--no-prompt-templates --no-context-files -e "$app/history.js" -e "$app/finding.js" -e "$app/tui/supervisor.js" "$@"
+	--no-prompt-templates --no-context-files -e "$app/tui/single.js" -e "$app/history.js" -e "$app/finding.js" -e "$app/tui/supervisor.js" "$@"
