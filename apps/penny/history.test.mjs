@@ -5,26 +5,37 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { getKeybindings } from "@earendil-works/pi-tui";
-import history, { showText } from "./history.js";
+import history, { registerSingleHistory, showText } from "./history.js";
 import { showRun, startRun } from "./records.mjs";
 
-function fixture(t) {
+function fixture(t, existing) {
 	const root = mkdtempSync(join(tmpdir(), "penny-history-"));
 	t.after(() => rmSync(root, { recursive: true, force: true }));
-	const store = join(root, "runs");
+	const store = existing ?? join(root, "runs");
 	const file = join(root, "notes.txt");
 	let handler;
-	// Expose only command registration and the store flag; a history action never needs a session or tool API.
-	history({
+	const events = new Map();
+	const commands = new Map();
+	const notices = [];
+	const pi = {
+		on(name, fn) { events.set(name, fn); },
 		registerFlag() {},
 		getFlag: () => store,
 		registerCommand(name, command) {
-			assert.equal(name, "penny-history");
+			if (name !== "penny-history") return commands.set(name, command.handler);
 			handler = command.handler;
 		},
-	});
+	};
+	history(pi);
+	const tracker = { size: 0, waitForExit: async () => true };
+	registerSingleHistory(pi, tracker);
 	return {
 		store,
+		notices, tracker,
+		begin: () => events.get("agent_start")({}, { mode: "tui" }),
+		command: (name, options) => commands.get(name)("", { mode: "tui", cwd: root, isIdle: () => true,
+			ui: { notify: (...args) => notices.push(args) }, ...options }),
+		end: messages => events.get("agent_end")({ messages }, { mode: "tui", cwd: root, ui: { notify: (...args) => notices.push(args) } }),
 		file,
 		start: () => startRun(store, { file, mode: "single", modelVersion: "offline", tokenBudget: 0 }),
 		open: (id, ui) => handler(id, { cwd: root, mode: "tui", ui }),
@@ -290,4 +301,128 @@ test("select the supervisor and both document reviewers without opening the orig
 	handoffs[0].reply.from = handoffs[1].assignment.reviewer.agentId;
 	save();
 	assert.equal(showRun(store, runId).state, "corrupt");
+});
+
+test("Single final replies survive reopening via the history menu and Run ID", async (t) => {
+	const { store, end } = fixture(t);
+	const reply = (text) => ({ role: "assistant", stopReason: "stop", content: [{ type: "thinking", thinking: "private" }, { type: "text", text }] });
+	await end([{ role: "user", content: "private" }, reply("private"), { role: "toolResult", content: "private" }, reply("最终答复\n第二行")]);
+	await end([reply("另一条")]);
+	const names = readdirSync(join(store, "single"));
+	assert.equal(names.length, 2);
+	const saved = names.map(name => readFileSync(join(store, "single", name), "utf8"));
+	assert.ok(saved.every(s => !s.includes("private")));
+	const id = JSON.parse(saved.find(s => s.includes("最终答复"))).runId;
+	const pages = [];
+	let selected = false;
+	const ui = {
+		select(_, items) {
+			if (selected) return;
+			selected = true;
+			return items.find(item => item.includes("Single") && item.includes(id));
+		},
+		custom(factory) {
+			pages.push(factory({ terminal: { rows: 30 } }, {}, getKeybindings(), () => {}).render(120).join("\n"));
+		},
+	};
+	const open = fixture(t, store).open;
+	await open("", ui);
+	await open(id, ui);
+	assert.equal(pages.length, 2);
+	assert.equal(pages[0], pages[1]);
+	assert.match(pages[0], /最终答复\n第二行/);
+});
+
+test("Single ignores non-final events and warns when the result cannot be saved", async t => {
+	const { store, end, notices } = fixture(t);
+	const content = [{ type: "text", text: "partial" }];
+	for (const stopReason of ["toolUse", "error", "aborted"]) await end([{ role: "assistant", content, stopReason }]);
+	assert.equal(notices.length, 0);
+	writeFileSync(store, "blocked");
+	await end([{ role: "assistant", content, stopReason: "stop" }]);
+	assert.equal(notices.at(-1)[1], "warning");
+	assert.equal(readFileSync(store, "utf8"), "blocked");
+});
+
+test("Single labels truncated text and warns on empty replies", async t => {
+	const { end, open, notices, store } = fixture(t);
+	await end([{ role: "assistant", stopReason: "stop", content: [] }]);
+	assert.equal(notices.at(-1)?.[1], "warning");
+	await end([{ role: "assistant", stopReason: "length", model: "example", content: [{ type: "text", text: "摘录" }] }]);
+	const [name] = readdirSync(join(store, "single"));
+	assert.equal(notices.at(-1)[1], "warning");
+	let page;
+	await open(name.slice(0, -5), {
+		custom(factory) {
+			page = factory({ terminal: { rows: 30 } }, {}, getKeybindings(), () => {}).render(120).join("\n");
+		},
+	});
+	assert.match(page, /达到输出上限/);
+	assert.match(page, /摘录/);
+});
+
+async function checkEndLabel(f, label) {
+	const notice = f.notices.at(-1)[0];
+	const prefix = `Single ${label} · /penny-history `;
+	assert.ok(notice.startsWith(prefix), notice);
+	let page;
+	await f.open(notice.slice(prefix.length), {
+		custom(factory) {
+			page = factory({ terminal: { rows: 30 } }, {}, getKeybindings(), () => {}).render(120).join("\n");
+		},
+	});
+	assert.ok(page.includes(`结束原因：${label} ·`), page);
+}
+
+test("manual finish updates only the latest Single reply and keeps its Run ID", async t => {
+	const f = fixture(t);
+	await f.command("single-finish");
+	assert.match(f.notices.at(-1)[0], /没有/);
+	f.begin();
+	await f.command("single-finish", { isIdle: () => false });
+	assert.match(f.notices.at(-1)[0], /运行中/);
+	await f.end([{ role: "assistant", stopReason: "stop", content: [{ type: "text", text: "sample" }] }]);
+	const dir = join(f.store, "single");
+	const [file] = readdirSync(dir);
+	await f.command("single-finish");
+	await checkEndLabel(f, "用户确认结束");
+	const saved = JSON.parse(readFileSync(join(dir, file)));
+	assert.equal(saved.endReason, "manual_finish");
+	assert.equal(saved.text, "sample");
+	await f.command("single-finish");
+	assert.match(f.notices.at(-1)[0], /没有/);
+	assert.deepEqual(readdirSync(dir), [file]);
+});
+
+test("cancel waits for idle and process exit before recording cancellation", async t => {
+	const f = fixture(t);
+	f.begin();
+	let idle = false;
+	const calls = [];
+	f.tracker.waitForExit = async () => { calls.push("exit"); return true; };
+	await f.command("single-cancel", {
+		isIdle: () => idle,
+		abort: () => calls.push("abort"),
+		waitForIdle: async () => {
+			calls.push("idle");
+			await f.end([{ role: "assistant", stopReason: "aborted", content: [] }]);
+			idle = true;
+		},
+	});
+	assert.deepEqual(calls, ["abort", "idle", "exit"]);
+	const dir = join(f.store, "single");
+	const [file] = readdirSync(dir);
+	assert.equal(JSON.parse(readFileSync(join(dir, file))).endReason, "cancelled");
+	await checkEndLabel(f, "已取消");
+});
+
+test("unconfirmed cancellation never reports success", async t => {
+	const f = fixture(t);
+	f.begin();
+	f.tracker.waitForExit = async () => false;
+	let idle = false;
+	await f.command("single-cancel", { isIdle: () => idle, abort() {}, waitForIdle: async () => { idle = true; } });
+	await checkEndLabel(f, "停止未确认");
+	const dir = join(f.store, "single");
+	assert.equal(JSON.parse(readFileSync(join(dir, readdirSync(dir)[0]))).endReason, "stop_failed");
 });

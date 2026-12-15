@@ -30,6 +30,15 @@ test("Single exposes every real tool while Supervisor roles use capability subse
 	}
 });
 
+test("port discovery tools are reserved for the recon role", async () => {
+	const supervisor = await loadProfile("supervisor", catalog);
+	for (const role of supervisor.roles) {
+		for (const tool of ["nmap", "masscan", "rustscan", "fscan"]) {
+			assert.equal(role.tools.includes(tool), role.role === "recon", `${role.role}: ${tool}`);
+		}
+	}
+});
+
 test("a role without tools may call every enabled tool", async (t) => {
 	const dir = await fixture(t, {
 		tools: { echoer: shellTool() },

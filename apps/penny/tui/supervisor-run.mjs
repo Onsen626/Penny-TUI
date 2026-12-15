@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createSupervisorSession } from "../runtime/orchestrator.mjs";
 import { DEFAULT_AGENT_MAX_TURNS } from "../runtime/session.mjs";
+import { createDisplayAdapter } from "./supervisor-display.mjs";
 
 export const CANCEL_TIMEOUT_MS = 10_000;
 
@@ -27,12 +28,24 @@ export async function startSupervisorRun({
 }) {
 	const startedAt = now();
 	const audit = createRunAudit(now);
+	const display = createDisplayAdapter();
+	display.runStart({
+		runId,
+		objective,
+		scope: [...scope],
+		model: `${model.provider}/${model.id}`,
+		startedAt,
+		maxTurns,
+		toolCallLimit: null,
+		maxTransfers,
+	});
 	const listeners = new Set();
 	const buffered = [];
 	const attached = [];
 	const emit = (update) => {
 		buffered.push(update);
 		if (buffered.length > 500) buffered.shift();
+		display.apply(update);
 		for (const listener of listeners) listener(update);
 	};
 	function listen(session, label, source) {
@@ -70,6 +83,7 @@ export async function startSupervisorRun({
 	const cancel = () =>
 		(cancelPromise ??= (async () => {
 			status = "cancelling";
+			emit({ type: "status", status });
 			try {
 				await orchestration.abort();
 			} catch (error) {
@@ -78,6 +92,7 @@ export async function startSupervisorRun({
 			await prompt;
 			const exited = cancelError ? false : await orchestration.waitForProcessesExit(cancelTimeoutMs);
 			status = !cancelError && exited ? "cancelled" : "stop_failed";
+			emit({ type: "status", status });
 			return status;
 		})());
 
@@ -138,6 +153,7 @@ export async function startSupervisorRun({
 			model: `${model.provider}/${model.id}`,
 			maxTransfers,
 			maxTurns,
+			toolCallLimit: null,
 			startedAt,
 			endedAt,
 			timeline: audit.timeline,
@@ -168,6 +184,7 @@ export async function startSupervisorRun({
 		scope,
 		maxTransfers,
 		maxTurns,
+		toolCallLimit: null,
 		startedAt,
 		get status() {
 			return status;
@@ -185,6 +202,10 @@ export async function startSupervisorRun({
 			for (const update of buffered) listener(update);
 			listeners.add(listener);
 			return () => listeners.delete(listener);
+		},
+		/** Normalized display events for the TUI renderer (speaker attribution kept). */
+		display: {
+			subscribe: (listener) => display.subscribe(listener),
 		},
 		cancel,
 		steer,

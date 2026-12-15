@@ -84,6 +84,7 @@ test("a run has no delegation count limit and gives each agent 3000 turns", asyn
 	});
 	assert.equal(run.maxTransfers, Infinity);
 	assert.equal(run.maxTurns, 3000);
+	assert.equal(run.toolCallLimit, null);
 	assert.equal(received[0].maxTransfers, Infinity);
 	assert.equal(received[0].maxTurns, 3000);
 	await run.result;
@@ -359,4 +360,82 @@ test("an in-memory session actually emits a successful automatic compaction abov
 	assert.ok(compact.estimatedTokensAfter < compact.tokensBefore);
 	assert.ok(compact.summaryUsage.totalTokens > 0);
 	assert.ok(out.usage[0].totalTokens > 110000);
+});
+
+test("the run exposes normalized display events from the start", async () => {
+	const sessionListeners = [];
+	const childListeners = [];
+	const child = {
+		prompt: async () => undefined,
+		getLastAssistantText: () => "child reply",
+		dispose() {},
+		subscribe(listener) {
+			childListeners.push(listener);
+			return () => {};
+		},
+	};
+	const session = {
+		prompt: async () => {
+			for (const listener of sessionListeners)
+				listener({
+					type: "message_update",
+					message: { role: "assistant", content: [] },
+					assistantMessageEvent: { type: "text_delta", delta: "plan" },
+				});
+			for (const listener of sessionListeners)
+				listener({
+					type: "tool_execution_start",
+					toolCallId: "xfer",
+					toolName: "transfer_to_agent",
+					args: { agent_name: "recon", objective: "scan", scope: ["192.0.2.1"] },
+				});
+			for (const listener of childListeners)
+				listener({ type: "tool_execution_start", toolCallId: "c1", toolName: "echo", args: {} });
+			for (const listener of sessionListeners)
+				listener({
+					type: "tool_execution_end",
+					toolCallId: "xfer",
+					toolName: "transfer_to_agent",
+					result: { content: [{ type: "text", text: "open" }] },
+					isError: false,
+				});
+		},
+		getLastAssistantText: () => "",
+		dispose() {},
+		subscribe(listener) {
+			sessionListeners.push(listener);
+			return () => {};
+		},
+	};
+	const run = await startSupervisorRun({
+		objective: "inspect",
+		scope: ["192.0.2.1"],
+		model: { provider: "faux", id: "alpha" },
+		modelRuntime: {},
+		create: async ({ onChildSession }) => {
+			onChildSession({ agent: "recon", index: 1, session: child });
+			return {
+				session,
+				transfers: [],
+				executions: [],
+				processes: { size: 0 },
+				async abort() {},
+				async waitForProcessesExit() {
+					return true;
+				},
+				getDeliverable: () => undefined,
+				dispose() {},
+			};
+		},
+	});
+
+	const events = [];
+	run.display.subscribe((event) => events.push(event));
+	await run.result;
+	assert.equal(events[0].kind, "run_start");
+	assert.equal(events[0].runId, run.runId);
+	assert.ok(events.some((e) => e.kind === "message_delta" && e.speaker === "supervisor" && e.text === "plan"));
+	assert.ok(events.some((e) => e.kind === "transfer_start" && e.agent === "recon"));
+	assert.ok(events.some((e) => e.kind === "tool_start" && e.speaker === "specialist" && e.agent === "recon"));
+	assert.ok(events.some((e) => e.kind === "transfer_end" && e.reply === "open"));
 });

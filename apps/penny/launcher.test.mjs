@@ -93,6 +93,7 @@ for arg in "$@"; do printf '%s\\n' "$arg"; done
 	assert.ok(args.includes("--offline"));
 	assert.ok(args.includes("--no-approve"));
 	assert.ok(!args.includes("--no-tools"), "the host session should keep Pi's default tools");
+	assert.ok(args.some((arg) => arg.endsWith("/single.js")));
 	assert.ok(args.some((arg) => arg.endsWith("/history.js")));
 	assert.ok(args.some((arg) => arg.endsWith("/supervisor.js")));
 });
@@ -101,8 +102,8 @@ test("penny --help describes direct terminal startup and retained commands", () 
 	const result = spawnSync(launcher, ["--help"], { cwd: tmpdir(), encoding: "utf8", timeout: 5000 });
 	assert.ifError(result.error);
 	assert.equal(result.status, 0);
-	assert.match(result.stdout, /Open the Penny terminal directly/);
-	assert.doesNotMatch(result.stdout, /Single|penny-mode|\bpi\b|π/i);
+	assert.match(result.stdout, /Open the Penny terminal with the Single role and tools/);
+	assert.doesNotMatch(result.stdout, /penny-mode|\bpi\b|π/i);
 	assert.match(result.stdout, /\/supervisor/);
 	assert.match(result.stdout, /\/penny-history/);
 });

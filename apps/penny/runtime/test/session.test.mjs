@@ -65,8 +65,9 @@ async function load(session, faux, name) {
 }
 
 // Penny-TUI #3: exercise the real Pi dispatcher, substituting only the model provider.
-test("a session needs an authorized scope before it starts", async (t) => {
-	await assert.rejects(open(t, { scope: [] }), /scope must list the authorized targets/);
+test("an empty scope means unrestricted; blank entries are refused", async (t) => {
+	const { session } = await open(t, { scope: [] });
+	assert.doesNotMatch(session.systemPrompt, /Authorized scope/);
 	await assert.rejects(open(t, { scope: [" "] }), /scope must list the authorized targets/);
 });
 
@@ -151,6 +152,42 @@ test("tool_search loads a deferred tool for the next model call", async (t) => {
 test("the skill tool stays directly declared", async (t) => {
 	const { session } = await open(t);
 	assert.deepEqual(session.getAllTools().filter((tool) => tool.name === "skill").map((tool) => tool.exposure), ["direct"]);
+});
+
+test("a session refuses a tool target outside its scope", async (t) => {
+	const root = await fixture(t, {
+		tools: {
+			probe: `
+name: "probe"
+command: "true"
+enabled: true
+description: "Probe a target"
+parameters:
+  - name: "target"
+    type: "string"
+    description: "Target"
+    required: true
+    position: 0
+`,
+		},
+		skills: skillFiles(),
+		profiles: { single: JSON.stringify({ version: "1.0.0", roles: { operator: { prompt: "Go", tools: ["probe"] } } }) },
+	});
+	const runtime = await model();
+	const session = await createToolSession({
+		mode: "single",
+		role: "operator",
+		scope: ["192.0.2.1"],
+		root,
+		cwd: root,
+		model: runtime.model,
+		modelRuntime: runtime.modelRuntime,
+	});
+	t.after(() => session.dispose());
+	await load(session, runtime.faux, "probe");
+	const reply = await call(session, runtime.faux, "probe", { target: "192.0.2.2" });
+	assert.equal(reply.isError, true);
+	assert.match(reply.content[0].text, /target outside authorized scope: 192\.0\.2\.2/);
 });
 
 test("a session stops after its configured execution turns", async (t) => {

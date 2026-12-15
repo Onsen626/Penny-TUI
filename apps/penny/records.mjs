@@ -182,8 +182,6 @@ function validSupervisorRecord(record, runId) {
 	if (record?.format !== SUPERVISOR_FORMAT || record.runId !== runId) return false;
 	if (!["objective", "model", "report"].every((key) => typeof record[key] === "string" && record[key].length))
 		return false;
-	if (!Array.isArray(record.scope) || !record.scope.length) return false;
-	if (record.scope.some((item) => typeof item !== "string" || !item.trim())) return false;
 	if (!Number.isFinite(record.startedAt) || !Number.isFinite(record.endedAt)) return false;
 	if (record.endedAt < record.startedAt) return false;
 	if (!["completed", "cancelled", "failed"].includes(record.status)) return false;

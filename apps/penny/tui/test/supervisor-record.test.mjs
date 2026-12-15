@@ -74,6 +74,33 @@ test("a saved report survives a fresh read and is visible through /penny-history
 	assert.ok(screens.some((text) => text.includes(report)));
 });
 
+test("history and Finding can read a report without usable scope metadata", async (t) => {
+	const { root, store } = fixture(t);
+	let handler;
+	history({
+		registerFlag() {},
+		getFlag: () => store,
+		registerCommand(_, command) { handler = command.handler; },
+	});
+	for (const scope of [[], undefined, null, [" "], ["chapter", "appendix"]]) {
+		saveSupervisorRecord(store, { ...record, scope, endReason: "no_deliverable" });
+		assert.equal(showRun(store, runId).state, "available");
+		assert.equal(readFindingReport({ store, runId }).record.report, report);
+		let page;
+		await handler(runId, {
+			cwd: root, mode: "tui",
+			ui: {
+				notify: message => assert.fail(message),
+				custom(factory) {
+					page = factory({ terminal: { rows: 40 } }, {}, getKeybindings(), () => {}).render(90).join("\n");
+				},
+			},
+		});
+		assert.ok(page.includes(report));
+		assert.ok(page.includes(scope?.length === 2 ? "Scope: chapter, appendix" : "Scope: 未记录"));
+	}
+});
+
 test("a damaged supervisor file is corrupt, not silently accepted", (t) => {
 	const { store } = fixture(t);
 	saveSupervisorRecord(store, record);

@@ -4,14 +4,21 @@ export function buildSupervisorReport(outcome) {
 }
 
 export function composeSupervisorReport(outcome) {
+	// A delivery is not an independent evaluation. Only an explicit first line is a self-report.
+	const result = outcome.endReason === "delivered"
+		? /^任务结果[：:]\s*(已达成|未达成|部分达成)\s*$/.exec(outcome.deliverable?.split("\n", 1)[0] ?? "")?.[1]
+		: undefined;
+	const taskResult = ({ 已达成: "met", 未达成: "unmet", 部分达成: "partial" })[result] ?? "unknown";
+	const resultLabel = result ? `${result}（报告自述）` : "未确认";
 	const lines = [
 		`Penny supervisor · ${outcome.runId}`,
 		`任务: ${outcome.objective}`,
 		`模型: ${outcome.model}`,
-		`授权范围: ${outcome.scope.join(", ")}`,
+		...(outcome.scope?.length ? [`授权范围: ${outcome.scope.join(", ")}`] : []),
 		`开始: ${new Date(outcome.startedAt).toISOString()}`,
 		`结束: ${new Date(outcome.endedAt).toISOString()}`,
-		`状态: ${outcome.status}`,
+		`执行状态: ${outcome.status}`,
+		`任务结果: ${resultLabel}`,
 		`结束原因: ${outcome.endReason}`,
 	];
 	if (outcome.error) lines.push(`错误: ${outcome.error}`);
@@ -43,10 +50,31 @@ export function composeSupervisorReport(outcome) {
 	if (outcome.executions.length) lines.push(...outcome.executions.map((id) => `  ${id}`));
 	else lines.push("（无）");
 
-	lines.push("", "用量:");
+	for (const c of outcome.compaction ?? []) {
+		const state = c.enabled === null ? "配置未知" : c.enabled ? "已启用" : "已关闭";
+		lines.push(`自动压缩 · ${c.session}：${state}，成功 ${c.succeeded}，失败或中止 ${c.failed}，未结束 ${c.unfinished}`);
+	}
+	if (outcome.timeline?.length) {
+		lines.push("", "时间记录（模型回复从轮次开始计时，各项时间可能重叠，压缩摘要用量单列）:");
+		for (const row of outcome.timeline) {
+			const time = row.durationMs === null ? "缺少结束事件" : `${row.durationMs} ms`;
+			lines.push(`  ${new Date(row.startedAt).toISOString()} ${row.session} · ${row.name} · ${time} · ${row.state}`);
+			if (row.tokensBefore !== undefined)
+				lines.push(`    压缩前 ${row.tokensBefore}，压缩后估计 ${row.estimatedTokensAfter ?? "未知"}，摘要用量 ${row.summaryUsage?.totalTokens ?? "未知"} Token`);
+		}
+	}
+	lines.push("", "会话回复用量:");
 	if (outcome.usage?.length) {
-		for (const item of outcome.usage)
-			lines.push(`  ${item.provider}/${item.model}: in ${item.input} / out ${item.output} / total ${item.totalTokens}`);
+		for (const item of outcome.usage) {
+			const { input, output, cacheRead, cacheWrite, totalTokens } = item;
+			const parts = [input, output, cacheRead, cacheWrite];
+			lines.push(`  ${item.provider}/${item.model}: 输入 ${input ?? "未知"} / 输出 ${output ?? "未知"} / 缓存读取 ${cacheRead ?? "未知"} / 缓存写入 ${cacheWrite ?? "未知"} / 总量 ${totalTokens ?? "未知"}`);
+			if (item.missingUsage) lines.push(`  缺少用量的回复：${item.missingUsage} 条`);
+			if (parts.every(Number.isFinite) && Number.isFinite(totalTokens)) {
+				const difference = totalTokens - parts.reduce((sum, value) => sum + value, 0);
+				if (difference) lines.push(`  分项与总量相差 ${Math.abs(difference)} Token，保留服务商总量`);
+			}
+		}
 	} else {
 		lines.push("未知");
 	}
@@ -54,9 +82,9 @@ export function composeSupervisorReport(outcome) {
 	lines.push(
 		"",
 		"限制:",
-		"- 授权范围只写入提示词，运行时不拦截工具调用的越界参数（handoff 的 scope 会校验）。",
+		"- 未设置授权范围时，target/url 不做越界拦截；显式传入 scope 时仍会校验。",
 		"- 专家会话不能再委派。",
 		"- 报告成功保存后，可通过 /penny-history 查看。",
 	);
-	return { report: lines.join("\n"), markedLines };
+	return { report: lines.join("\n"), markedLines, taskResult, resultLabel };
 }

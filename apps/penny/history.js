@@ -1,12 +1,80 @@
-// Read-only browser for the local records created by the Penny CLI.
+// Record final TUI replies on completion. Browsing history is read-only.
 import { readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { isRunId, showRun } from "./records.mjs";
+import { closeAnswer, readAnswer, saveAnswer, SINGLE_END_LABELS, singleChoices } from "./single-history.mjs";
 
 export function runStore(pi, ctx) {
 	return resolve(ctx.cwd, pi.getFlag("penny-store") ?? process.env.PENNY_STORE_DIR ?? join(homedir(), ".penny", "runs"));
+}
+
+export function registerSingleHistory(pi, processes) {
+	let current;
+	pi.on("session_start", () => { current = undefined; });
+	pi.on("agent_start", (_, ctx) => {
+		if (ctx.mode === "tui") current = { running: true };
+	});
+	pi.on("agent_end", ({ messages }, ctx) => {
+		if (ctx.mode !== "tui" || current?.closing) return;
+		current = undefined;
+		const message = messages.at(-1);
+		if (message?.role !== "assistant" || !["stop", "length"].includes(message.stopReason)) return;
+		try {
+			const store = runStore(pi, ctx);
+			const id = saveAnswer(store, message);
+			if (!id) return ctx.ui.notify("Single 没有可保存的正文", "warning");
+			current = { store, id };
+			const truncated = message.stopReason === "length";
+			ctx.ui.notify(`Single ${truncated ? "达到输出上限，已保存部分回复" : "已保存"} · /penny-history ${id}`, truncated ? "warning" : "info");
+		} catch (error) {
+			ctx.ui.notify(`Single 历史保存失败：${displayText(error.message)}`, "warning");
+		}
+	});
+
+	function archive(ctx, item, reason) {
+		const label = SINGLE_END_LABELS[reason];
+		try {
+			const id = closeAnswer(item.store ?? runStore(pi, ctx), item.id, reason);
+			if (current === item && reason !== "stop_failed") current = undefined;
+			ctx.ui.notify(`Single ${label} · /penny-history ${id}`, reason === "stop_failed" ? "warning" : "info");
+			item.id = id;
+		} catch (error) {
+			ctx.ui.notify(`Single ${label}，归档失败：${displayText(error.message)}`, "warning");
+		}
+	}
+
+	pi.registerCommand("single-finish", {
+		description: "确认结束最近一次 Single 回复并归档",
+		handler(_args, ctx) {
+			if (!current) return ctx.ui.notify("没有可结束的 Single 记录", "info");
+			if (current.closing || current.running || !ctx.isIdle() || processes.size) {
+				return ctx.ui.notify("Single 运行中，请等待回复或使用 /single-cancel", "warning");
+			}
+			archive(ctx, current, "manual_finish");
+		},
+	});
+
+	pi.registerCommand("single-cancel", {
+		description: "取消当前 Single 运行并记录停止状态",
+		async handler(_args, ctx) {
+			const item = current;
+			if (!item?.running) return ctx.ui.notify("没有运行中的 Single 任务", "info");
+			if (item.closing) return ctx.ui.notify("Single 正在取消", "info");
+			item.closing = true;
+			ctx.ui.notify("Single 正在取消", "info");
+			let stopped = false;
+			try {
+				if (!ctx.isIdle()) ctx.abort();
+				await ctx.waitForIdle();
+				stopped = ctx.isIdle() && await processes.waitForExit();
+			} finally {
+				archive(ctx, item, stopped ? "cancelled" : "stop_failed");
+				item.closing = false;
+			}
+		},
+	});
 }
 
 export default function history(pi) {
@@ -28,8 +96,11 @@ export async function browseRuns(store, args, ui, inspect) {
 		return;
 	}
 	let ids;
+	let singles = new Map();
 	try {
 		ids = readdirSync(store).filter(isRunId).sort();
+		if (inspect === inspectRun) singles = new Map(singleChoices(store));
+		ids = [...singles.keys(), ...ids];
 	} catch (error) {
 		if (error.code !== "ENOENT") return ui.notify(`io_error: ${displayText(error.message)}`, "error");
 		ids = [];
@@ -38,13 +109,15 @@ export async function browseRuns(store, args, ui, inspect) {
 	for (;;) {
 		const runId = await ui.select("Saved Penny runs", ids);
 		if (!runId) return;
-		await inspect(store, runId, ui);
+		await inspect(store, singles.get(runId) ?? runId, ui);
 	}
 }
 
 async function inspectRun(store, runId, ui) {
 	let saved;
 	try {
+		const answer = readAnswer(store, runId);
+		if (answer) return showText(ui, displayText(answer));
 		saved = showRun(store, runId);
 	} catch (error) {
 		ui.notify(`io_error: ${displayText(error.message)}`, "error");
@@ -52,12 +125,15 @@ async function inspectRun(store, runId, ui) {
 	}
 	const { record } = saved;
 	if (saved.kind === "supervisor") {
+		const scope = Array.isArray(record.scope)
+			? record.scope.filter(item => typeof item === "string" && item.trim()).join(", ")
+			: "";
 		const header = [
 			record.runId,
 			record.model,
 			`${record.status} / ${record.endReason}`,
 			`Task: ${record.objective}`,
-			`Scope: ${record.scope.join(", ")}`,
+			`Scope: ${scope || "未记录"}`,
 		].join("\n");
 		await showText(ui, displayText(`${header}\n\n${saved.output.text}`));
 		return;

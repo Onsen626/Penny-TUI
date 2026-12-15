@@ -59,7 +59,7 @@ test("the supervisor declares its own tools plus the orchestration tools", async
 	assert.deepEqual(session.getActiveToolNames().sort(), ["exit", "skill", "tool_search", "transfer_to_agent"]);
 	assert.deepEqual(
 		session.getAllTools().filter((tool) => tool.exposure === "deferred").map((tool) => tool.name),
-		["echoer"],
+		[],
 	);
 	const prompt = session.systemPrompt;
 	assert.match(prompt, /^# Supervisor/);
@@ -68,36 +68,22 @@ test("the supervisor declares its own tools plus the orchestration tools", async
 	assert.match(prompt, /- validation: Validation role\./);
 	assert.match(prompt, /Authorized scope \(act only within it\): 192\.0\.2\.1/);
 	assert.match(prompt, /<name>demo<\/name>/);
+	assert.match(prompt, /只要任务涉及实际目标资产/);
 });
 
-test("the supervisor can run a specialist tool itself", async (t) => {
+test("the supervisor cannot run specialist tools directly", async (t) => {
 	const { session, faux } = await open(t);
 	script(faux, {
 		parent: [
 			fauxAssistantMessage(fauxToolCall("tool_search", { query: "echoer" }), { stopReason: "toolUse" }),
-			fauxAssistantMessage(fauxToolCall("echoer", { script: "printf supervisor" }), { stopReason: "toolUse" }),
+			fauxAssistantMessage(fauxToolCall("echoer", { script: "printf direct" }), { stopReason: "toolUse" }),
 			fauxAssistantMessage("Done."),
 		],
 	});
 	await session.prompt("Check it yourself.");
 	const echo = session.messages.findLast((message) => message.role === "toolResult" && message.toolName === "echoer");
-	assert.equal(echo?.isError, false);
-	assert.match(echo.content[0].text, /supervisor/);
-});
-
-test("the supervisor's own receipts carry its run prefix and are collected", async (t) => {
-	const { session, faux, executions } = await open(t, { runId: "run-1" });
-	script(faux, {
-		parent: [
-			fauxAssistantMessage(fauxToolCall("tool_search", { query: "echoer" }), { stopReason: "toolUse" }),
-			fauxAssistantMessage(fauxToolCall("echoer", { script: "printf main" }), { stopReason: "toolUse" }),
-			fauxAssistantMessage("Done."),
-		],
-	});
-	await session.prompt("Check it.");
-	const echo = session.messages.findLast((message) => message.role === "toolResult" && message.toolName === "echoer");
-	assert.match(echo.content[0].text, /\[Execution receipt: run-1\/main:echoer:1\]/);
-	assert.deepEqual(executions, ["run-1/main:echoer:1"]);
+	assert.equal(echo?.isError, true);
+	assert.match(echo.content[0].text, /Tool echoer not found|not allowed|unknown tool/i);
 });
 
 test("each specialist's receipts are prefixed and collected per transfer", async (t) => {
@@ -143,8 +129,6 @@ test("a supervisor run aggregates the receipts of every session", async (t) => {
 	const { root, runtime } = await scaffold(t);
 	script(runtime.faux, {
 		parent: [
-			fauxAssistantMessage(fauxToolCall("tool_search", { query: "echoer" }), { stopReason: "toolUse" }),
-			fauxAssistantMessage(fauxToolCall("echoer", { script: "printf main" }), { stopReason: "toolUse" }),
 			fauxAssistantMessage(
 				fauxToolCall("transfer_to_agent", { agent_name: "recon", objective: "Run echoer", scope: ["192.0.2.1"], known_facts: [], constraints: [], expected_output: "Evidence-backed reply" }),
 				{ stopReason: "toolUse" },
@@ -166,7 +150,7 @@ test("a supervisor run aggregates the receipts of every session", async (t) => {
 		model: runtime.model,
 		modelRuntime: runtime.modelRuntime,
 	});
-	assert.deepEqual(result.executionIds, ["run-1/main:echoer:1", "run-1/recon#1:echoer:1"]);
+	assert.deepEqual(result.executionIds, ["run-1/recon#1:echoer:1"]);
 	assert.deepEqual(
 		result.transfers.map((transfer) => transfer.executionIds),
 		[["run-1/recon#1:echoer:1"]],
@@ -265,6 +249,52 @@ test("an unknown specialist is refused without starting a session", async (t) =>
 	assert.equal(transfers.length, 0);
 });
 
+test("a minimal handoff defaults its optional fields", async (t) => {
+	const { session, transfers, faux } = await open(t, { scope: ["192.0.2.1", "192.0.2.2"] });
+	script(faux, {
+		parent: [
+			fauxAssistantMessage(
+				fauxToolCall("transfer_to_agent", {
+					agent_name: "recon",
+					objective: "Scan 192.0.2.1 ports",
+					expected_output: "Evidence-backed reply",
+				}),
+				{ stopReason: "toolUse" },
+			),
+			fauxAssistantMessage("Summarized."),
+		],
+		child: [fauxAssistantMessage("Recon done")],
+	});
+	await session.prompt("Route it.");
+	assert.equal(transfers.length, 1);
+	assert.deepEqual(transfers[0].scope, ["192.0.2.1", "192.0.2.2"]);
+	assert.deepEqual(transfers[0].known_facts, []);
+	assert.deepEqual(transfers[0].constraints, []);
+});
+
+test("a specialist receives only its handoff scope", async (t) => {
+	const { session, transfers, faux } = await open(t, { scope: ["192.0.2.1", "192.0.2.2"] });
+	script(faux, {
+		parent: [
+			fauxAssistantMessage(
+				fauxToolCall("transfer_to_agent", {
+					agent_name: "recon",
+					objective: "Scan 192.0.2.1 ports",
+					scope: ["192.0.2.1"],
+					expected_output: "Evidence-backed reply",
+				}),
+				{ stopReason: "toolUse" },
+			),
+			fauxAssistantMessage("Summarized."),
+		],
+		child: [fauxAssistantMessage("Recon done")],
+	});
+	await session.prompt("Route it.");
+	assert.equal(transfers.length, 1);
+	assert.match(transfers[0].session.systemPrompt, /192\.0\.2\.1/);
+	assert.doesNotMatch(transfers[0].session.systemPrompt, /192\.0\.2\.2/);
+});
+
 test("an empty handoff is refused", async (t) => {
 	const { session, transfers, faux } = await open(t);
 	script(faux, {
@@ -310,6 +340,37 @@ test("a handoff outside the supervisor scope is refused", async (t) => {
 	assert.equal(transfers.length, 0);
 });
 
+test("an empty supervisor scope accepts a handoff with any target", async (t) => {
+	const { session, transfers, faux } = await open(t, { scope: [] });
+	script(faux, {
+		parent: [
+			fauxAssistantMessage(
+				fauxToolCall("transfer_to_agent", {
+					agent_name: "recon",
+					objective: "Scan a target",
+					scope: ["192.0.2.99"],
+					known_facts: [],
+					constraints: [],
+					expected_output: "Evidence-backed reply",
+				}),
+				{ stopReason: "toolUse" },
+			),
+			fauxAssistantMessage("Summarized."),
+		],
+		child: [
+			fauxAssistantMessage(fauxToolCall("tool_search", { query: "echoer" }), { stopReason: "toolUse" }),
+			fauxAssistantMessage(fauxToolCall("echoer", { script: "printf ok" }), { stopReason: "toolUse" }),
+			fauxAssistantMessage("recon done"),
+		],
+	});
+	await session.prompt("Route the port scan.");
+	const result = session.messages.findLast((message) => message.role === "toolResult");
+	assert.equal(result?.toolName, "transfer_to_agent");
+	assert.equal(result.isError, false, result.content[0].text);
+	assert.equal(transfers.length, 1);
+	assert.equal(session.systemPrompt.includes("Authorized scope"), false);
+});
+
 test("a handoff without expected_output is refused", async (t) => {
 	const { session, transfers, faux } = await open(t);
 	script(faux, {
@@ -333,30 +394,6 @@ test("a handoff without expected_output is refused", async (t) => {
 	assert.equal(result?.toolName, "transfer_to_agent");
 	assert.equal(result.isError, true);
 	assert.match(result.content[0].text, /handoff needs an expected_output/);
-	assert.equal(transfers.length, 0);
-});
-
-test("a handoff without known_facts and constraints arrays is refused", async (t) => {
-	const { session, transfers, faux } = await open(t);
-	script(faux, {
-		parent: [
-			fauxAssistantMessage(
-				fauxToolCall("transfer_to_agent", {
-					agent_name: "recon",
-					objective: "Scan a target",
-					scope: ["192.0.2.1"],
-					expected_output: "Evidence-backed reply",
-				}),
-				{ stopReason: "toolUse" },
-			),
-			fauxAssistantMessage("Summarized."),
-		],
-	});
-	await session.prompt("Route the port scan.");
-	const result = session.messages.findLast((message) => message.role === "toolResult");
-	assert.equal(result?.toolName, "transfer_to_agent");
-	assert.equal(result.isError, true);
-	assert.match(result.content[0].text, /known_facts: missing/);
 	assert.equal(transfers.length, 0);
 });
 
@@ -503,6 +540,8 @@ test("the shipped supervisor prompt lists the real specialists", async (t) => {
 	assert.match(prompt, /transfer_to_agent/);
 	assert.match(prompt, /exit/);
 	assert.match(prompt, /Authorized scope \(act only within it\): 192\.0\.2\.1/);
+	assert.doesNotMatch(prompt, /简单查询、单步工具调用/);
+	assert.doesNotMatch(prompt, /亲自执行：仅在/);
 });
 
 test("a supervisor run returns the deliverable and its transfers", async (t) => {
