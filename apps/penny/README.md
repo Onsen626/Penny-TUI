@@ -2,15 +2,27 @@
 
 输入 `penny` 后直接打开 Penny 的输入界面，保留紫色 `Penny v0.1.0` 标题。启动器默认加载 Single 角色提示、Single 工具目录和 16 个 Skill；本地文档复核菜单和 `/penny-mode` 仍保持关闭，旧记录仍可查看。
 
-## 安装和卸载
+## 快速开始
 
-在 macOS 或 Linux 上使用 Node.js 22.19 或更高版本。从仓库根目录执行：
+要求：macOS 或 Linux，Node.js 22.19 或更高版本，npm。以下命令都在仓库根目录执行：
+
+```sh
+npm ci --ignore-scripts
+npm run hydrate:model-data            # 仓库已带模型目录数据时可跳过
+npm run build:offline                 # 生成 packages/coding-agent/dist
+./apps/penny/penny                    # 直接启动，无需安装
+```
+
+启动后先在 Penny 中输入 `/model` 选择模型；`/supervisor` 需要已选模型。`./apps/penny/penny --help` 可查看脚本用法（如 `--penny-store DIR`）。如果 `./apps/penny/penny` 提示缺少构建产物，请先确认 `npm run build:offline` 已执行成功。
+
+希望直接输入 `penny` 启动时，再执行一次 [安装](#安装为-penny-命令) 即可。
+
+## 安装为 penny 命令
+
+`npm ci` 和 `npm run build:offline` 完成后，可把本仓库的启动器链接到 `~/.local/bin`：
 
 ```sh
 type -a penny                         # 检查当前终端中的命令、别名和函数；已有同名项时停止安装
-npm ci --ignore-scripts
-npm run hydrate:model-data            # 已备有本仓库的模型目录数据时可跳过
-npm run build:offline
 node apps/penny/install.mjs
 ```
 
@@ -22,7 +34,7 @@ node apps/penny/install.mjs
 
 ## 使用
 
-- 输入 `penny` 启动。启动参数保持离线模式；默认会话自动加载 Single 角色提示、52 个 Single 工具和 16 个 Skill，同时保留 Pi 的文件/Shell 工具。`/supervisor` 保持不变：主管只负责规划和委派，实际目标交互由使用运行时目录工具的独立专家会话执行。默认授权范围取 `PENNY_SCOPE`（逗号分隔），未设置时使用当前工作目录。
+- 输入 `penny`（或直接执行 `./apps/penny/penny`）启动。启动参数保持离线模式；默认会话自动加载 Single 角色提示、52 个 Single 工具和 16 个 Skill，同时保留 Pi 的文件/Shell 工具。`/supervisor` 保持不变：主管只负责规划和委派，实际目标交互由使用运行时目录工具的独立专家会话执行。默认授权范围取 `PENNY_SCOPE`（逗号分隔），未设置时使用当前工作目录。
 - Single 普通会话每次生成最终文本后，自动保存到记录目录的 `single/<Run ID>.json`。历史列表中 Single 项显示时间和编号。达到输出上限时标记为部分回复；空文本、失败和取消不生成正常回复报告。记录仅包含最终可见回复和元数据，回复中出现的敏感内容也会原样保存。浏览历史不会触发新会话或登记 Finding。
 - `/single-finish`：在本次 Single 回复完成后确认结束，沿用原 Run ID 更新结束原因。不会调用模型、合并历史回复或清空会话。截断标记仍保留，任务结果为未确认。
 - `/single-cancel`：运行中请求取消，等待宿主空闲及受跟踪进程退出。历史中记录“已取消”或“停止未确认”，不保存中途输出。命令仅作用于当前 Single。
