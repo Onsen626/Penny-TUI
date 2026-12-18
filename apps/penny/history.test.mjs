@@ -70,7 +70,8 @@ test("browse two ordinary runs, page through complete output and return to the n
 			const pager = factory({ terminal: { rows: 12 }, requestRender() {} }, {}, getKeybindings(), () => {
 				closed = true;
 			});
-			let view = pager.render(60);
+			const firstView = pager.render(60);
+			let view = firstView;
 			const reached = [...view.slice(0, -1)];
 			pager.handleInput("!");
 			assert.deepEqual(pager.render(60), view);
@@ -85,9 +86,10 @@ test("browse two ordinary runs, page through complete output and return to the n
 			pager.handleInput("g");
 			const topView = pager.render(60);
 			assert.match(topView.at(-1), /^Rows 1-/);
-			assert.match(topView.at(-1), /· 0% ·/);
+			assert.deepEqual(topView, firstView);
 			pager.handleInput("G");
 			const bottomView = pager.render(60);
+			assert.deepEqual(bottomView, view);
 			const [, bottomEnd, bottomTotal] = bottomView.at(-1).match(/^Rows \d+-(\d+)\/(\d+)/);
 			assert.equal(bottomEnd, bottomTotal);
 			assert.match(bottomView.at(-1), /· 100% ·/);
@@ -112,6 +114,30 @@ test("browse two ordinary runs, page through complete output and return to the n
 	assert.deepEqual(readdirSync(store).sort(), [ok.runId, failed.runId].sort());
 	assert.deepEqual(readFileSync(join(ok.location, "output.txt")), bytesBefore);
 	for (const [i, run] of [ok, failed].entries()) assert.deepEqual(showRun(store, run.runId).record, records[i]);
+});
+
+// PR #19: a short temporary path can make a failed run fit exactly on one page.
+test("history progress stays complete when all rows fit and tracks scrolling with one extra row", async () => {
+	const text = Array.from({ length: 9 }, (_, i) => `line-${i}`).join("\n");
+	const terminal = { rows: 12 };
+	await showText({
+		custom(factory) {
+			const pager = factory({ terminal, requestRender() {} }, {}, getKeybindings(), () => {});
+			const fullPage = pager.render(60);
+			assert.match(fullPage.at(-1), /^Rows 1-9\/9 · 100% ·/);
+			pager.handleInput("G");
+			assert.deepEqual(pager.render(60), fullPage);
+			pager.handleInput("g");
+			assert.deepEqual(pager.render(60), fullPage);
+
+			terminal.rows = 11;
+			assert.match(pager.render(60).at(-1), /^Rows 1-8\/9 · 0% ·/);
+			pager.handleInput("G");
+			assert.match(pager.render(60).at(-1), /^Rows 2-9\/9 · 100% ·/);
+			pager.handleInput("g");
+			assert.match(pager.render(60).at(-1), /^Rows 1-8\/9 · 0% ·/);
+		},
+	}, text);
 });
 
 test("the history pager scrolls with the mouse wheel", async () => {
