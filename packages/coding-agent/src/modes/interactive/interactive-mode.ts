@@ -60,11 +60,13 @@ import {
 	APP_NAME,
 	APP_TITLE,
 	CONFIG_DIR_NAME,
+	DISPLAY_NAME,
 	detectInstallChange,
 	getAgentDir,
 	getAuthPath,
 	getDebugLogPath,
 	getDocsPath,
+	IS_PENNY,
 	usesDefaultAgentDir,
 	VERSION,
 } from "../../config.ts";
@@ -342,6 +344,7 @@ export function formatCrashExtensionHint(extensionMatches: readonly string[] | u
 				: `${quoted.slice(0, -1).join(", ")}, and ${quoted[quoted.length - 1]}`;
 	const noun = matches.length === 1 ? "extension" : "extensions";
 	const pronoun = matches.length === 1 ? "it" : "them";
+	if (IS_PENNY) return `The crash involved loaded ${noun} ${labels}. Include these details in your bug report.`;
 	return `A stack frame came from loaded ${noun} ${labels}, which may be involved. Try disabling ${pronoun} with \`${APP_NAME} config\`, or run \`${APP_NAME} -ne\` to confirm.`;
 }
 
@@ -432,7 +435,7 @@ type LoginProviderCompletionOption = {
 	subscription?: boolean;
 };
 
-const RADIUS_LOGIN_INTRO = "Radius is a service crafted for Pi by the builders of Pi, Earendil Works";
+const RADIUS_LOGIN_INTRO = "Radius is a service from Earendil Works";
 
 const AUTH_TYPE_ORDER = { oauth: 0, api_key: 1 } satisfies Record<AuthSelectorProvider["authType"], number>;
 
@@ -1175,7 +1178,7 @@ export class InteractiveMode {
 			// Built on demand so the header follows theme changes. The logo's first line carries the version,
 			// its second line the first line of key hints. Terminals that cannot render the logo get a
 			// "Pi vX" line instead, with the key hints below it.
-			const isPenny = process.env.PENNY_STARTUP_HEADER === "1";
+			const isPenny = IS_PENNY;
 			const showLogo = !isPenny && supportsPiLogo();
 			const withLogo = (hints: string) => {
 				if (isPenny) return `${pennyHeading()}\n${hints}`;
@@ -1374,8 +1377,8 @@ export class InteractiveMode {
 			const when = new Date(crash.timestamp).toLocaleString();
 			this.showWarning(
 				crash.kind === "terminal_lost"
-					? `${APP_NAME} exited on ${when} because its terminal went away (${crash.message}). Use /resume to continue that session.`
-					: `${APP_NAME} crashed on ${when} (${crash.message}). Run /bug to report it; the crash details are attached automatically.`,
+					? `${DISPLAY_NAME} exited on ${when} because its terminal went away (${crash.message}). Use /resume to continue that session.`
+					: `${DISPLAY_NAME} crashed on ${when} (${crash.message}). Run /bug to report it; the crash details are attached automatically.`,
 			);
 		}
 
@@ -1473,7 +1476,7 @@ export class InteractiveMode {
 		}
 
 		if (extendedKeysFormat === "xterm") {
-			return "tmux extended-keys-format is xterm. Pi works best with csi-u. Add `set -g extended-keys-format csi-u` to ~/.tmux.conf and restart tmux.";
+			return "tmux extended-keys-format is xterm. For extended keys, use csi-u. Add `set -g extended-keys-format csi-u` to ~/.tmux.conf and restart tmux.";
 		}
 
 		return undefined;
@@ -2394,7 +2397,10 @@ export class InteractiveMode {
 	}
 
 	private crashReportInstructions(): string {
-		const resume = this.session.sessionFile ? `run \`${APP_NAME} -r\` to resume the session, then` : "start pi and";
+		const resume =
+			!IS_PENNY && this.session.sessionFile
+				? `run \`${APP_NAME} -r\` to resume the session, then`
+				: `start ${DISPLAY_NAME} and`;
 		return `To report this crash: ${resume} run /bug. The crash details are attached automatically.`;
 	}
 
@@ -2404,7 +2410,10 @@ export class InteractiveMode {
 		this.chatContainer.addChild(
 			new ThemedText(
 				() =>
-					theme.fg("muted", `If this looks like a ${APP_NAME} bug, use /bug to send a report to the developers.`),
+					theme.fg(
+						"muted",
+						`If this looks like a ${DISPLAY_NAME} bug, use /bug to send a report to the developers.`,
+					),
 				this.outputPad,
 				0,
 			),
@@ -2431,12 +2440,12 @@ export class InteractiveMode {
 		this.installChangeWarningShown = true;
 		const cause =
 			change.kind === "updated"
-				? `${APP_NAME} was updated to ${change.version} while this session was running (${VERSION})`
-				: `The ${APP_NAME} installation this session runs from was removed or replaced`;
+				? `${DISPLAY_NAME} was updated to ${change.version} while this session was running (${VERSION})`
+				: `The ${DISPLAY_NAME} installation this session runs from was removed or replaced`;
 		const resumeCommand = formatResumeCommand(this.sessionManager);
 		const restart = resumeCommand
 			? `Restart with \`${resumeCommand}\` to continue this session.`
-			: `Restart ${APP_NAME}.`;
+			: `Restart ${DISPLAY_NAME}.`;
 		this.showWarning(`${cause}. Features that load code on demand can fail until restart. ${restart}`);
 		return true;
 	}
@@ -3409,7 +3418,7 @@ export class InteractiveMode {
 			if (image) {
 				const tmpDir = os.tmpdir();
 				const ext = extensionForImageMimeType(image.mimeType) ?? "png";
-				const fileName = `pi-clipboard-${crypto.randomUUID()}.${ext}`;
+				const fileName = `${IS_PENNY ? "penny" : "pi"}-clipboard-${crypto.randomUUID()}.${ext}`;
 				const filePath = path.join(tmpDir, fileName);
 				fs.writeFileSync(filePath, Buffer.from(image.bytes));
 
@@ -4525,7 +4534,7 @@ export class InteractiveMode {
 				() =>
 					theme.fg(
 						"warning",
-						`This project is not trusted. Project ${CONFIG_DIR_NAME} resources and packages are ignored. Use /trust to save a trust decision, then restart pi.`,
+						`This project is not trusted. Project ${IS_PENNY ? "resources" : `${CONFIG_DIR_NAME} resources`} and packages are ignored. Use /trust to save a trust decision, then restart ${DISPLAY_NAME}.`,
 					),
 				1,
 				0,
@@ -4687,7 +4696,7 @@ export class InteractiveMode {
 		try {
 			this.ui.stop();
 		} catch {}
-		console.error(`${APP_NAME} exiting due to uncaughtException:`);
+		console.error(`${DISPLAY_NAME} exiting due to uncaughtException:`);
 		console.error(error);
 		const extensionHint = this.getCrashExtensionHint(error);
 		if (extensionHint) console.error(`\n${extensionHint}`);
@@ -4956,6 +4965,10 @@ export class InteractiveMode {
 	}
 
 	showNewVersionNotification(release: LatestPiRelease): void {
+		if (IS_PENNY) {
+			this.showWarning(`A new version of the underlying runtime is available: ${release.version}.`);
+			return;
+		}
 		const updateInstruction = () =>
 			theme.fg("muted", `New version ${release.version} is available. Run `) +
 			theme.fg("accent", `${APP_NAME} update`);
@@ -4987,8 +5000,10 @@ export class InteractiveMode {
 
 	showPackageUpdateNotification(packages: string[]): void {
 		const updateInstruction = () =>
-			theme.fg("muted", "Package updates are available. Run ") +
-			theme.fg("accent", `${APP_NAME} update --extensions`);
+			IS_PENNY
+				? theme.fg("muted", "Package updates are available.")
+				: theme.fg("muted", "Package updates are available. Run ") +
+					theme.fg("accent", `${APP_NAME} update --extensions`);
 		const packageLines = packages.map((pkg) => `- ${pkg}`).join("\n");
 
 		this.chatContainer.addChild(new Spacer(1));
@@ -5653,7 +5668,7 @@ export class InteractiveMode {
 					trustStore.setMany(selection.updates);
 					done();
 					this.showStatus(
-						`Saved trust decision: ${selection.trusted ? "trusted" : "untrusted"}. Restart ${APP_NAME} for this to take effect.`,
+						`Saved trust decision: ${selection.trusted ? "trusted" : "untrusted"}. Restart ${DISPLAY_NAME} for this to take effect.`,
 					);
 				},
 				onCancel: () => {
@@ -6530,7 +6545,7 @@ export class InteractiveMode {
 			`${providerOption.name} setup`,
 		);
 		dialog.showInfo(
-			`${providerOption.method?.name ?? "Authentication"} is configured outside ${APP_NAME}.`,
+			`${providerOption.method?.name ?? "Authentication"} is configured outside ${DISPLAY_NAME}.`,
 			[],
 			true,
 		);

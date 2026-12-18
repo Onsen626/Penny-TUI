@@ -19,7 +19,7 @@ export async function createReviewSession({ mode, role, source, destination, mod
 	if (skills.diagnostics.length) throw new Error(skills.diagnostics.map((item) => item.message).join("\n"));
 	const loadedNames = new Set(skills.skills.map((skill) => skill.name));
 	for (const name of assignment.skills) {
-		if (!loadedNames.has(name)) throw new Error(`Pi did not load Skill ${name} for ${role}`);
+		if (!loadedNames.has(name)) throw new Error(`Penny did not load Skill ${name} for ${role}`);
 	}
 	// The read tool is bound to one evidence file. Supply the role's instructions directly.
 	const prompt = [

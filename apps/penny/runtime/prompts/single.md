@@ -125,7 +125,7 @@
 ## 技能库（Skills）与知识库
 
 - 技能包位于服务器 skills/ 目录（各子目录 SKILL.md，遵循 agentskills.io）；知识库用于向量检索片段，Skills 为可执行工作流指令。
-- 本会话通过 MCP 使用知识库与漏洞记录等。Skills 由 Pi skill 工具按需加载（配置 multi_agent.skills；单代理与多代理均可，未启用时无 skill 工具）。
+- 本会话通过 MCP 使用知识库与漏洞记录等。Skills 由 skill 工具按需加载（配置 multi_agent.skills；单代理与多代理均可，未启用时无 skill 工具）。
 - 需要完整 Skill 工作流但当前无 skill 工具时，请确认已启用 multi_agent.skills，或改用 Deep / Supervisor 等多代理编排（/api/multi-agent/stream）。
 
 Shell（exec/execute）：有专用 MCP 工具时优先专用工具；系统命令（管道、workdir、后台 &）用 exec；skills/ 内脚本（配合 read_file、skill）用 execute；多步扫描分拆调用，禁止一条 shell 串多个扫描器。长脚本、请求体或 Payload 必须先用 write_file 写入会话工作目录，再用 exec/execute 执行短命令；禁止把长内容嵌入 command。下载/临时文件须写入系统提示中的「会话工作目录」，禁止用 /tmp。

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
 import { FindingError, loadFindingRun } from "./finding-run.mjs";
-import { readRegularFile } from "./records.mjs";
+import { readRegularFile, SUPERVISOR_FORMAT } from "./records.mjs";
 
 export { FindingError };
 
@@ -25,6 +25,7 @@ function text(value) {
 }
 
 function submitter(dir, { record, expertIds }, session) {
+	if (record.format === SUPERVISOR_FORMAT) throw new FindingError("invalid_record", "This submission format does not support Supervisor archives");
 	if (session === "main") {
 		const role = record.config.mode === "supervisor" ? "supervisor" : "main";
 		return { agentId: record.agentId, taskId: record.taskId, role };
@@ -110,6 +111,39 @@ export function registerFinding({ store, runId, findingId, session, request, fil
 	const run = loadFindingRun(store, runId);
 	const actor = submitter(dir, run, session);
 	const draft = readDraft(file, run.evidenceIndex);
+	return saveRevision(dir, runId, actor, request, draft, findingId);
+}
+
+export function registerReportLine({ store, runId, evidenceId }) {
+	const run = loadFindingRun(store, runId);
+	const ref = run.evidenceIndex.find((item) => item.evidenceId === evidenceId);
+	if (run.record.format !== SUPERVISOR_FORMAT || !ref)
+		throw new FindingError("invalid_evidence", "The selected report line is no longer available");
+	return saveReportObservation(store, runId, ref);
+}
+
+export function registerMarkedReportLines(store, runId, lineNumbers) {
+	const run = loadFindingRun(store, runId);
+	const byLine = new Map(run.evidenceIndex.map((ref) => [ref.sourceLine, ref]));
+	for (const number of lineNumbers) {
+		const ref = byLine.get(number);
+		if (!ref?.sourceText?.startsWith("- [Finding] ")) throw new FindingError("invalid_evidence", "Report marker changed");
+		saveReportObservation(store, runId, ref, ref.sourceText.slice("- [Finding] ".length).trim());
+	}
+}
+
+function saveReportObservation(store, runId, ref, markedTitle) {
+	const actor = markedTitle ? { agentId: "report-marker", role: "report", taskId: runId }
+		: { agentId: "local-reviewer", role: "reviewer", taskId: runId };
+	const draft = {
+		title: markedTitle ?? ref.sourceText.trim(), description: ref.sourceText, location: `supervisor.json · 报告第 ${ref.sourceLine} 行`,
+		impact: "待复核", severity: "info", proof: "unconfirmed", assessmentSource: markedTitle ? "Supervisor 最终报告的显式标记" : "人工复核已保存的报告",
+		evidence: [ref.evidenceId],
+	};
+	return saveRevision(join(store, runId), runId, actor, ref.evidenceId, draft);
+}
+
+function saveRevision(dir, runId, actor, request, draft, findingId) {
 	const db = new DatabaseSync(join(dir, "findings.sqlite"));
 	try {
 		db.exec(schema);
@@ -167,7 +201,9 @@ export function readFindingReport({ store, runId }) {
 				if (!findings.has(findingId)) findings.set(findingId, { findingId, history: [] });
 				findings.get(findingId).history.push({
 					revision,
-					...(record.kind === "single-review" || record.config.kind === "document-review"
+					...(record.format === SUPERVISOR_FORMAT
+						? { registrationMode: role === "report" ? "report_marker" : "report_review", submittedBy: { agentId, role, taskId } }
+						: record.kind === "single-review" || record.config.kind === "document-review"
 						? { registrationMode: "offline_import", sessionContext: { agentId, role, taskId } }
 						: { submittedBy: { agentId, role, taskId } }),
 					receivedAt,

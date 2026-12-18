@@ -28,6 +28,60 @@ test("a tool call returns its output with an execution receipt", async (t) => {
 	assert.equal(reply.exitCode, 0);
 });
 
+test("a target's catalog tool calls are not capped", async (t) => {
+	const { call } = await gateway(t, {
+		scope: ["192.0.2.1"],
+		tools: {
+			probe: `
+name: "probe"
+command: "true"
+enabled: true
+description: "Probe a target"
+parameters:
+  - name: "target"
+    type: "string"
+    description: "Target"
+    required: true
+    position: 0
+`,
+		},
+	});
+	for (let index = 0; index < 45; index += 1) {
+		assert.equal((await call("probe", { target: "192.0.2.1" })).isError, false, `call ${index + 1}`);
+	}
+});
+
+test("target and url arguments outside the authorized scope are refused", async (t) => {
+	const { call } = await gateway(t, {
+		scope: ["192.0.2.1", "example.com"],
+		tools: {
+			probe: `
+name: "probe"
+command: "true"
+enabled: true
+description: "Probe a target"
+parameters:
+  - name: "target"
+    type: "string"
+    description: "Target"
+    required: false
+    position: 0
+  - name: "url"
+    type: "string"
+    description: "URL"
+    required: false
+    flag: "--url"
+    format: "flag"
+`,
+		},
+	});
+	assert.equal((await call("probe", { target: "192.0.2.2" })).isError, true);
+	assert.match((await call("probe", { target: "192.0.2.2" })).content, /outside authorized scope: 192\.0\.2\.2/);
+	assert.equal((await call("probe", { target: "192.0.2.1" })).isError, false);
+	assert.equal((await call("probe", { url: "https://sub.example.com/path" })).isError, false);
+	assert.equal((await call("probe", { url: "https://example.net/" })).isError, true);
+});
+
 test("missing required input is refused without running the command", async (t) => {
 	const { call } = await gateway(t);
 	const reply = await call("echoer", {});

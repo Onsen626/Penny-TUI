@@ -1,9 +1,9 @@
 import { Container, getKeybindings, Spacer, Text } from "@earendil-works/pi-tui";
-import { APP_NAME } from "../../../config.ts";
+import { DISPLAY_NAME, IS_PENNY } from "../../../config.ts";
 import { theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
 import { keyHint, rawKeyHint } from "./keybinding-hints.ts";
-import { piLogoLines, piWordmark, supportsPiLogo } from "./pi-logo.ts";
+import { pennyHeading, piLogoLines, piWordmark, supportsPiLogo } from "./pi-logo.ts";
 
 export interface FirstTimeSetupResult {
 	shareAnalytics: boolean;
@@ -43,11 +43,11 @@ export class FirstTimeSetupComponent extends Container {
 		this.clear();
 		this.addChild(new DynamicBorder());
 		this.addChild(new Spacer(1));
-		const logo = supportsPiLogo() ? piLogoLines().join("\n") : piWordmark();
+		const logo = IS_PENNY ? pennyHeading() : supportsPiLogo() ? piLogoLines().join("\n") : piWordmark();
 		this.addChild(new Text(logo, 1, 0));
 		this.addChild(new Spacer(1));
 		this.addChild(
-			new Text(theme.fg("accent", theme.bold(`Welcome to ${APP_NAME}, the minimal coding agent.`)), 1, 0),
+			new Text(theme.fg("accent", theme.bold(`Welcome to ${DISPLAY_NAME}, the minimal coding agent.`)), 1, 0),
 		);
 		this.addChild(new Spacer(1));
 
@@ -56,7 +56,7 @@ export class FirstTimeSetupComponent extends Container {
 			new Text(
 				theme.fg(
 					"muted",
-					"Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs within Pi. You can observe what is shared using /privacy and make\nchanges anytime in settings.json.",
+					"Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs in the runtime. You can observe what is shared using /privacy and make\nchanges anytime in settings.json.",
 				),
 				1,
 				0,

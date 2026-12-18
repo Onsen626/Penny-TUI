@@ -1,6 +1,6 @@
 // Locate evidence and its producer in an existing offline Run, without reopening its input files.
 import { join } from "node:path";
-import { readArchivedRun } from "./records.mjs";
+import { digest, readArchivedRun } from "./records.mjs";
 
 export class FindingError extends Error {
 	constructor(state, detail) {
@@ -12,6 +12,20 @@ export class FindingError extends Error {
 export function loadFindingRun(store, runId) {
 	const saved = readArchivedRun(store, runId);
 	if (saved.state !== "available") throw new FindingError(saved.state, saved.location);
+	if (saved.kind === "supervisor") {
+		const { record, output } = saved;
+		const path = join(store, runId, "supervisor.json");
+		const evidenceIndex = [];
+		for (const [index, sourceText] of record.report.split("\n").entries()) {
+			if (!sourceText.trim()) continue;
+			const sourceLine = index + 1;
+			const sha256 = digest(sourceText);
+			evidenceIndex.push({ runId, evidenceId: `${runId}/report:${sourceLine}:${sha256}`, sourceLine,
+				sourceText, sha256, outputPath: path, recordPath: path });
+		}
+		return { record, output, evidenceIndex, unresolved: [],
+			taskSummary: { runId, status: record.status, endReason: record.endReason, reportPath: path } };
+	}
 	const { record, output } = saved;
 	const { taskId, agentId, toolCallId, result } = record;
 	const dir = join(store, runId);
@@ -109,6 +123,7 @@ export function loadFindingRun(store, runId) {
 }
 
 export function archivedEvidenceText({ record, output }, reference) {
+	if (reference.sourceText !== undefined) return reference.sourceText;
 	if (!reference.jsonPointer) return output.text ?? JSON.stringify(output.report, null, 2);
 	// The index emits only plain property names and array offsets into the already validated archive.
 	let value = reference.outputPath === reference.recordPath ? record : output.report;

@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+
+import finding from "./finding.js";
 
 const cli = fileURLToPath(new URL("./cli.mjs", import.meta.url));
 const findingsCli = fileURLToPath(new URL("./findings-cli.mjs", import.meta.url));
@@ -151,4 +153,33 @@ test("export of an untouched run is read only; invalid arguments keep the usage 
 	assert.equal(existsSync(join(dir, "findings.sqlite")), false);
 	assert.equal(review(2, "submit", "--file", "https://example.invalid", "--request", "x").state, "invalid_arguments");
 	assert.equal(review(2, "revise", "--request", "x").state, "invalid_arguments");
+});
+
+// Pi only exposes registered flags to their owning extension. The launcher shares the store.
+test("/finding reads the launcher's selected directory without owning the history flag", async (t) => {
+	const { run, dir, submit } = fixture(t);
+	submit(0, "selected-store", sample);
+	const previous = process.env.PENNY_STORE_DIR;
+	process.env.PENNY_STORE_DIR = dirname(dir);
+	t.after(() => {
+		if (previous === undefined) delete process.env.PENNY_STORE_DIR;
+		else process.env.PENNY_STORE_DIR = previous;
+	});
+	let handler;
+	finding({
+		getFlag: () => undefined,
+		registerCommand(name, command) {
+			assert.equal(name, "finding");
+			handler = command.handler;
+		},
+	});
+	let choices;
+	await handler(run.runId, {
+		mode: "tui", cwd: dirname(dir),
+		ui: {
+			select(_title, options) { choices = options; },
+			notify(message) { assert.fail(message); },
+		},
+	});
+	assert.ok(choices.some((item) => item.includes(sample.title)));
 });
